@@ -49,6 +49,9 @@ function isCutOff(part, full) {
   return !(n === part.length && /[-.]/.test(full[full.length - n - 1]));
 }
 
+// Lesefehler "mMalerbetrieb": doppelter Anfangsbuchstabe mit wechselnder Schreibweise
+const fixDoubled = (raw) => (raw.length > 3 && raw[0] !== raw[1] && raw[0].toLowerCase() === raw[1].toLowerCase() ? raw.slice(1) : raw);
+
 // Telefon, Website, E-Mail, Adresse und Kandidaten für den Firmennamen aus dem erkannten Text
 function extractFromText(text, lines = [], plzTable = {}) {
   const flat = text.replace(/[|®©]/g, " ");
@@ -57,13 +60,13 @@ function extractFromText(text, lines = [], plzTable = {}) {
   const domainRe = new RegExp(`\\b(?:https?:\\/\\/)?(?:www\\s?\\.\\s?)?((?:[a-z0-9äöü][a-z0-9äöü-]*\\.)+(?:${TLDS}))\\b`, "gi");
   for (const m of flat.matchAll(domainRe)) {
     if (flat[m.index - 1] === "@") continue; // Teil einer E-Mail-Adresse
-    const d = normDomain(m[1].replace(/\s/g, ""));
+    const d = normDomain(fixDoubled(m[1].replace(/\s/g, "")));
     if (d) domains.add(d);
   }
   // Typische Lesefehler: "rurw.firma.d", "vvww. firma .de", "www.firma.d e"
   const sloppyRe = new RegExp(`\\b[wvrnmu]{2,5}\\s?[.,·]\\s?([a-z0-9äöü][a-z0-9äöü-]{2,})\\s?[.,·]\\s?(${TLDS}|d)(?![a-z])`, "gi");
   for (const m of flat.matchAll(sloppyRe)) {
-    const d = normDomain(`${m[1]}.${m[2].toLowerCase() === "d" ? "de" : m[2]}`);
+    const d = normDomain(`${fixDoubled(m[1])}.${m[2].toLowerCase() === "d" ? "de" : m[2]}`);
     if (d) domains.add(d);
   }
   for (const e of emails) { const d = normDomain(e); if (d) domains.add(d); }
@@ -193,6 +196,8 @@ function findCandidates(ix, found, text) {
   }
   for (const d of found.domains) {
     for (const i of ix.byDomain.get(d) || []) add(i, 100, "Website");
+    // Lesefehler am Anfang ("www.malerbetrieb" -> "mmalerbetrieb"): ohne ersten Buchstaben prüfen
+    if (!ix.byDomain.has(d)) for (const i of ix.byDomain.get(d.slice(1)) || []) add(i, 90, "Website");
     // Am Bildrand abgeschnitten: "ireinerei-metzger.de" passt zu "schreinerei-metzger.de"
     if (d.length >= 8) for (const [q, list] of ix.byDomain) if (q !== d && isCutOff(d, q)) list.forEach((i) => add(i, 80, "Website"));
   }
@@ -301,17 +306,60 @@ function scaled(img, max, type = "image/jpeg", quality = 0.85) {
   return type ? c.toDataURL(type, quality) : c;
 }
 
-// Bild um 90/180/270 Grad gedreht
+// Bild um einen beliebigen Winkel gedreht (Ecken weiß aufgefüllt)
 function rotateCanvas(src, deg) {
+  const r = (deg * Math.PI) / 180, cos = Math.abs(Math.cos(r)), sin = Math.abs(Math.sin(r));
   const c = document.createElement("canvas");
-  const swap = deg % 180 !== 0;
-  c.width = swap ? src.height : src.width;
-  c.height = swap ? src.width : src.height;
+  c.width = Math.round(src.width * cos + src.height * sin);
+  c.height = Math.round(src.width * sin + src.height * cos);
   const ctx = c.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
   ctx.translate(c.width / 2, c.height / 2);
-  ctx.rotate((deg * Math.PI) / 180);
+  ctx.rotate(r);
   ctx.drawImage(src, -src.width / 2, -src.height / 2);
   return c;
+}
+
+// Schräglage der Schrift schätzen (-30..30 Grad): Kanten im verkleinerten Bild auf
+// waagerechte bzw. senkrechte Linien projizieren; bei der richtigen Drehung bilden die
+// Textzeilen scharfe Spitzen. Funktioniert für helle und dunkle Schrift.
+function estimateSkew(src) {
+  const f = 500 / Math.max(src.width, src.height);
+  const w = Math.max(1, Math.round(src.width * f)), h = Math.max(1, Math.round(src.height * f));
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.drawImage(src, 0, 0, w, h);
+  const px = ctx.getImageData(0, 0, w, h).data;
+  const g = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) g[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+  const xs = [], ys = [];
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const i = y * w + x;
+    if (Math.abs(g[i + 1] - g[i]) + Math.abs(g[i + w] - g[i]) > 60) { xs.push(x - w / 2); ys.push(y - h / 2); }
+  }
+  if (xs.length < 200) return 0;
+  const size = Math.ceil(Math.hypot(w, h)) + 2, hist = new Float32Array(size);
+  const sharp = (deg) => {
+    const r = (deg * Math.PI) / 180, cs = Math.cos(r), sn = Math.sin(r);
+    let best = 0;
+    for (const vertical of [false, true]) {
+      hist.fill(0);
+      for (let k = 0; k < xs.length; k++) {
+        const v = vertical ? xs[k] * cs + ys[k] * sn : -xs[k] * sn + ys[k] * cs;
+        hist[Math.round(v + size / 2)]++;
+      }
+      let sq = 0;
+      for (let k = 0; k < size; k++) sq += hist[k] * hist[k];
+      best = Math.max(best, sq);
+    }
+    return best;
+  };
+  let bestDeg = 0, bestVal = sharp(0);
+  for (let d = -30; d <= 30; d += 1) { const v = sharp(d); if (v > bestVal) { bestVal = v; bestDeg = d; } }
+  for (let d = bestDeg - 0.75; d <= bestDeg + 0.75; d += 0.25) { const v = sharp(d); if (v > bestVal) { bestVal = v; bestDeg = d; } }
+  return bestDeg;
 }
 
 // Graustufen mit kräftigem Kontrast, wahlweise invertiert
@@ -360,8 +408,12 @@ async function processQueue() {
         const [worker, meta] = await Promise.all([getOcrWorker(), getSearchMeta()]);
         // Zwei Durchgänge: normal und invertiert (helle Schrift auf dunklem Grund)
         // Handy: kleineres Bild, damit der Browser nicht wegen Speichermangel neu lädt
-        const big = scaled(img, isPhone() ? 2000 : 3200, null);
+        const raw = scaled(img, isPhone() ? 2000 : 3200, null);
         URL.revokeObjectURL(img.src);
+        // Schräg gehaltenes Foto gerade drehen (Zeilen laufen dann waagerecht oder senkrecht)
+        const skew = estimateSkew(raw);
+        const big = Math.abs(skew) >= 1.5 ? rotateCanvas(raw, -skew) : raw;
+        if (big !== raw) raw.width = raw.height = 0;
         const texts = [], lines = [];
         for (const n of [1, 2]) {
           // Handy: zweiter Durchgang nur, wenn der erste weder Telefon noch Website fand
@@ -376,18 +428,29 @@ async function processQueue() {
           lines.push(...(data.lines || []));
           if (canvas !== big) canvas.width = canvas.height = 0;  // Speicher freigeben
         }
-        // Nichts Brauchbares gefunden? Dann liegt das Foto oft quer (z. B. Visitenkarte):
-        // gedreht noch einmal lesen und die erste Drehung nehmen, die Telefon/Website/PLZ liefert
-        const usable = (f) => f.phones.length || f.domains.length || f.plz;
-        if (!usable(extractFromText(texts.join("\n"), lines, meta.plz || {}))) {
-          for (const deg of [90, 270, 180]) {
-            job.pass = `gedreht ${deg}°`;
-            updateJobProgress(job);
-            const rot = rotateCanvas(big, deg);
-            const { data } = await worker.recognize(rot);
-            rot.width = rot.height = 0;
-            const t = data.text.trim(), ls = data.lines || [];
-            if (usable(extractFromText(t, ls, meta.plz || {}))) { texts.splice(0, texts.length, t); lines.splice(0, lines.length, ...ls); break; }
+        // Lage des Fotos egal: Solange Telefon und Website/E-Mail fehlen, weitere Lagen lesen
+        // (90/270/180 Grad) und Gefundenes zusammenführen – z. B. quer fotografierte Visitenkarte
+        // oder Karte mit Schrift in zwei Richtungen. Die ergiebigste Lage liefert den Firmennamen.
+        const plzT = meta.plz || {};
+        const worth = (f) => (f.phones.length ? 3 : 0) + (f.domains.length || f.emails.length ? 3 : 0) + (f.plz ? 2 : 0);
+        const complete = (f) => f.phones.length && (f.domains.length || f.emails.length);
+        let bestWorth = worth(extractFromText(texts.join("\n"), lines, plzT));
+        for (const deg of [90, 270, 180]) {
+          if (complete(extractFromText(texts.join("\n"), lines, plzT))) break;
+          job.pass = `gedreht ${deg}°`;
+          updateJobProgress(job);
+          const rot = rotateCanvas(big, deg);
+          const { data } = await worker.recognize(rot);
+          rot.width = rot.height = 0;
+          const t = data.text.trim(), ls = data.lines || [];
+          const w = worth(extractFromText(t, ls, plzT));
+          if (!w) continue;  // in dieser Lage nichts Lesbares
+          if (w > bestWorth) {  // ergiebigere Lage: deren Zeilen zuerst (für den Namen)
+            texts.unshift(t);
+            lines.splice(0, lines.length, ...ls);
+            bestWorth = w;
+          } else {
+            texts.push(t);
           }
         }
         big.width = big.height = 0;
