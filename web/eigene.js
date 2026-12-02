@@ -89,29 +89,48 @@ function extractFromText(text, lines = [], plzTable = {}) {
     if (!m) return;
     plz = m[1];
     ort = plzTable[plz]?.[1] || m[2].replace(/[^A-Za-zÄÖÜäöüß-]+$/, "");
-    const st = line.match(new RegExp(`([A-ZÄÖÜ][A-Za-zÄÖÜäöüß.-]*${STREET})\\s*(\\d+\\s?[a-zA-Z]?)`, "i"));
-    const prev = !st && n > 0 ? textLines[n - 1].match(new RegExp(`([A-ZÄÖÜ][A-Za-zÄÖÜäöüß.-]*${STREET})\\s*(\\d+\\s?[a-zA-Z]?)`, "i")) : null;
+    const streetPat = new RegExp(`([A-ZÄÖÜ][A-Za-zÄÖÜäöüß.-]*(?:\\s[A-ZÄÖÜ][a-zäöüß]*\\.?)?${STREET})\\s*(\\d+\\s?[a-zA-Z]?)\\b`, "i");
+    const st = line.match(streetPat);
+    const prev = !st && n > 0 ? textLines[n - 1].match(streetPat) : null;
     const street = st || prev;
     address = `${street ? `${street[1]} ${street[2].replace(/\s/g, "")}, ` : ""}${plz} ${ort}`;
     addrLine = street && !st ? n - 1 : n;
   });
 
-  // Firmenname: Zeile über der Adresse, dann größte Schrift, zuletzt Name aus der Webadresse
+  // Firmenname: Kandidaten aus der Zeile über der Adresse, der größten Schrift und der Webadresse;
+  // gewählt wird der beste: passt zur Website/E-Mail, enthält ein Geschäftswort, große Schrift.
+  // Keine Berufstitel ("Schreinermeister"), Werbesprüche, Aufzählungen, Straßen oder PLZ-Zeilen.
+  const NOT_NAME = /meister(?:in)?\b|meisterbetrieb|inhaber|geschäftsführ|öffnungszeit|\bjetzt\b|\bneu\b|angebot|aktion|\bmo\s?[-–]\s?fr|ihr partner|seit \d|[·•|]/i;
+  const streetRe = new RegExp(`${STREET}\\s*\\d|\\b\\d{5}\\b`, "i");
   const looksLikeName = (t) => (t.match(/[A-Za-zÄÖÜäöüß]/g) || []).length >= 4 && !/@|www|\.de\b|tel|fax|\d{4,}/i.test(t)
-    && (t.match(/[A-Za-zÄÖÜäöüß]/g) || []).length / t.replace(/\s/g, "").length > 0.75;
+    && (t.match(/[A-Za-zÄÖÜäöüß]/g) || []).length / t.replace(/\s/g, "").length > 0.75 && !NOT_NAME.test(t) && !streetRe.test(t);
   const clean = (t) => t.replace(/^[^\wÄÖÜäöü]+|[^\wÄÖÜäöü.&)]+$/g, "").replace(/^(?:\S{1,2}\s+)+(?=\S{3,})/, "");
-  const names = [];
-  if (addrLine > 0 && looksLikeName(textLines[addrLine - 1])) names.push(clean(textLines[addrLine - 1]));
+  const BUSINESS = /gmbh|\bkg\b|\bag\b|\bug\b|e\.\s?k\.|& co|bäckerei|metzgerei|autohaus|schreinerei|tischlerei|maler|elektro|sanitär|heizung|gartenbau|garten|friseur|salon|praxis|zahnarzt|kanzlei|apotheke|restaurant|café|cafe|hotel|fitness|studio|hausmeister|service|\bbau|dach|fliesen|kfz|werkstatt|optik|blumen|reinigung|transport|logistik|immobilien|versicherung|markt|shop|haus\b/i;
+  const domainCores = [...domains, ...emails.map((e) => e.split("@")[1] || "")].map((d) => foldName(d.split(".")[0]));
+  const cands = [];
+  const addName = (text, bonus) => {
+    const t = clean(text);
+    if (!t || cands.some((c) => foldName(c.t) === foldName(t))) return;
+    const toks = foldName(t).split(/[^a-z0-9]+/).filter((x) => x.length >= 4);
+    const fits = toks.some((x) => domainCores.some((d) => d.includes(x)));
+    const slogan = /\b(?:für|fuer|und|alle|mit|ihr|ihre|wir|unser|ihren)\b/i.test(t) ? 1 : 0; // eher Werbespruch
+    cands.push({ t, score: (fits ? 3 : 0) + (BUSINESS.test(t) ? 2 : 0) + bonus - slogan });
+  };
+  // Zeile über der Adresse (bei Straße in eigener Zeile die Zeile darüber)
+  for (let k = addrLine - 1; k >= 0 && k >= addrLine - 2; k--) {
+    if (looksLikeName(textLines[k])) { addName(textLines[k], 1); break; }
+  }
   lines
     .map((l) => ({ text: l.text.trim().replace(/\s+/g, " "), h: l.bbox ? l.bbox.y1 - l.bbox.y0 : 0, conf: l.confidence ?? 100 }))
     .filter((l) => l.conf >= 70 && looksLikeName(l.text) && (l.text.match(/[A-Za-zÄÖÜäöüß]/g) || []).length >= 5)
     .sort((a, b) => b.h - a.h)
-    .slice(0, 2)
-    .forEach((l) => names.push(clean(l.text)));
+    .slice(0, 3)
+    .forEach((l, i) => addName(l.text, i === 0 ? 1.5 : 0.5));
   for (const d of domains) {
     const core = d.split(".")[0];
-    if (core.length >= 3 && !WEBMAIL.has(d)) names.push(core.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" "));
+    if (core.length >= 3 && !WEBMAIL.has(d)) addName(core.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join(" "), 1);
   }
+  const names = cands.sort((x, y) => y.score - x.score).map((c) => c.t);
   return { phones: [...phones], domains: [...domains], emails, names: [...new Set(names)], address, plz, ort,
     kreis: plzTable[plz]?.[0] || "" };
 }
@@ -191,7 +210,9 @@ function findCandidates(ix, found, text) {
     const r = ix.rows[i];
     const got = [...m.values()].reduce((s, v) => s + v, 0);
     const total = r.tokens.reduce((s, t) => s + ix.idf(t), 0);
-    if (got >= minGot && got / total >= 0.7) add(i, Math.round(40 * got / total + got), "Name");
+    // Nur über den Namen: mindestens ein längeres Wort muss passen (sonst Zufallstreffer wie "Sara", "Sem")
+    const longHit = [...m.keys()].some((t) => t.length >= 5);
+    if (got >= minGot && got / total >= 0.7 && (longHit || m.size >= 2)) add(i, Math.round(40 * got / total + got), "Name");
   }
   if (found.plz) {
     for (const [i, h] of hits) {
@@ -280,6 +301,19 @@ function scaled(img, max, type = "image/jpeg", quality = 0.85) {
   return type ? c.toDataURL(type, quality) : c;
 }
 
+// Bild um 90/180/270 Grad gedreht
+function rotateCanvas(src, deg) {
+  const c = document.createElement("canvas");
+  const swap = deg % 180 !== 0;
+  c.width = swap ? src.height : src.width;
+  c.height = swap ? src.width : src.height;
+  const ctx = c.getContext("2d");
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate((deg * Math.PI) / 180);
+  ctx.drawImage(src, -src.width / 2, -src.height / 2);
+  return c;
+}
+
 // Graustufen mit kräftigem Kontrast, wahlweise invertiert
 function contrastCopy(src, invert) {
   const c = document.createElement("canvas");
@@ -341,6 +375,20 @@ async function processQueue() {
           texts.push(data.text.trim());
           lines.push(...(data.lines || []));
           if (canvas !== big) canvas.width = canvas.height = 0;  // Speicher freigeben
+        }
+        // Nichts Brauchbares gefunden? Dann liegt das Foto oft quer (z. B. Visitenkarte):
+        // gedreht noch einmal lesen und die erste Drehung nehmen, die Telefon/Website/PLZ liefert
+        const usable = (f) => f.phones.length || f.domains.length || f.plz;
+        if (!usable(extractFromText(texts.join("\n"), lines, meta.plz || {}))) {
+          for (const deg of [90, 270, 180]) {
+            job.pass = `gedreht ${deg}°`;
+            updateJobProgress(job);
+            const rot = rotateCanvas(big, deg);
+            const { data } = await worker.recognize(rot);
+            rot.width = rot.height = 0;
+            const t = data.text.trim(), ls = data.lines || [];
+            if (usable(extractFromText(t, ls, meta.plz || {}))) { texts.splice(0, texts.length, t); lines.splice(0, lines.length, ...ls); break; }
+          }
         }
         big.width = big.height = 0;
         job.text = texts.join("\n");
@@ -440,7 +488,7 @@ async function pickCandidate(job, id) {
 
 function updateJobProgress(job) {
   const el = document.querySelector(`[data-job="${job.key}"] .progress`);
-  if (el) el.textContent = `Texterkennung (Durchgang ${job.pass || 1}/2) … ${job.progress} %`;
+  if (el) el.textContent = typeof job.pass === "string" ? `Texterkennung (${job.pass}) … ${job.progress} %` : `Texterkennung (Durchgang ${job.pass || 1}/2) … ${job.progress} %`;
 }
 
 const catOptions = (sel) => `<option value="">– Branche wählen –</option>` + (state.meta.groups || [{ id: undefined, name: "" }]).map((g) =>
