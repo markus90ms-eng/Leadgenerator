@@ -73,7 +73,8 @@ function extractFromText(text, lines = [], plzTable = {}) {
   }
 
   const phones = new Set();
-  const phoneRe = /(?:(?:\+|00)\s?49\s?(?:\(0\))?|\b0)[\s\-–/.()]*\d{2,5}(?:[\s\-–/.()]*\d){3,10}/g;
+  // Nur innerhalb einer Zeile: sonst hängt z. B. die PLZ der nächsten Zeile an der Nummer
+  const phoneRe = /(?:(?:\+|00)[ \t]?49[ \t]?(?:\(0\))?|\b0)[ \t\-–/.()]*\d{2,5}(?:[ \t\-–/.()]*\d){3,10}/g;
   for (const m of flat.matchAll(phoneRe)) {
     const p = normPhone(m[0].trim());
     if (p.length >= 7 && p.length <= 14 && !/^0+$/.test(p) && !/^0\d{4}$/.test(p)) phones.add(p);
@@ -344,10 +345,12 @@ async function processQueue() {
         big.width = big.height = 0;
         job.text = texts.join("\n");
         job.found = extractFromText(job.text, lines, meta.plz || {});
+        // PLZ außerhalb des Gebiets (z. B. München): nur sichere Treffer über Telefon/Website zeigen
+        job.outside = !!(job.found.plz && !job.found.kreis);
         const ix = await loadShards(hintedKreise(job.found, meta));
-        job.candidates = findCandidates(ix, job.found, job.text);
+        job.candidates = findCandidates(ix, job.found, job.text).filter((c) => !job.outside || c.sure);
         job.form = {
-          name: job.found.names[0] || "", category: "", kreis: job.found.kreis || $("#kreis").value,
+          name: job.found.names[0] || "", category: "", kreis: job.outside ? "" : job.found.kreis || $("#kreis").value,
           address: job.found.address, phone: job.found.phones[0] || "", website: job.found.domains[0] || "",
           email: job.found.emails[0] || "",
         };
@@ -391,7 +394,7 @@ async function searchEverywhere(job) {
   renderQueue();
   try {
     const ix = await loadShards(state.meta.kreise.map((k) => k.ags));
-    job.candidates = findCandidates(ix, job.found, job.text);
+    job.candidates = findCandidates(ix, job.found, job.text).filter((c) => !job.outside || c.sure);
     if (job.candidates[0]?.sure) await pickCandidate(job, job.candidates[0].id);
   } finally {
     job.searching = false;
@@ -443,7 +446,7 @@ function updateJobProgress(job) {
 const catOptions = (sel) => `<option value="">– Branche wählen –</option>` + (state.meta.groups || [{ id: undefined, name: "" }]).map((g) =>
   `<optgroup label="${esc(g.name)}">${state.meta.categories.filter((c) => c.group === g.id).map((c) =>
     `<option value="${c.id}" ${c.id === sel ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</optgroup>`).join("");
-const kreisOptions = (sel) => state.meta.kreise.map((k) =>
+const kreisOptions = (sel) => `<option value="" ${sel ? "" : "selected"}>außerhalb des Gebiets</option>` + state.meta.kreise.map((k) =>
   `<option value="${k.ags}" ${k.ags === sel ? "selected" : ""}>${esc(k.name)}</option>`).join("");
 
 function jobHtml(job) {
@@ -465,9 +468,10 @@ function jobHtml(job) {
   const v = job.form;
   return `<div class="job" data-job="${job.key}">${img}<div class="job-body">
     <div class="found">${chips}</div>
+    ${job.outside ? `<div class="stand warn">PLZ ${esc(f.plz)} ${esc(f.ort || "")} liegt außerhalb deines Gebiets – dafür gibt es keine Betriebe zum Abgleichen. Du kannst ihn trotzdem als eigenen Lead übernehmen.</div>` : ""}
     <div class="cands">
       <div class="label">${job.candidates.length ? "Passende Betriebe in deinen Daten" : "Kein passender Betrieb in den Daten gefunden – bitte Angaben prüfen"}</div>
-      ${!job.searchedAll && !job.candidates.some((c) => c.sure) ? `<button data-everywhere="${job.key}" ${job.searching ? "disabled" : ""}>${job.searching ? "Suche in allen Kreisen …" : "In allen Kreisen suchen"}</button>` : ""}
+      ${!job.searchedAll && !job.outside && !job.candidates.some((c) => c.sure) ? `<button data-everywhere="${job.key}" ${job.searching ? "disabled" : ""}>${job.searching ? "Suche in allen Kreisen …" : "In allen Kreisen suchen"}</button>` : ""}
       ${cands}
       ${job.candidates.length ? `<label class="check"><input type="radio" name="m-${job.key}" value="" ${job.match ? "" : "checked"}> <span>Keiner davon – eigene Angaben</span></label>` : ""}
     </div>
