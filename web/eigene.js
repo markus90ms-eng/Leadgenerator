@@ -237,6 +237,8 @@ function editDistance(a, b, max) {
 }
 
 // ---------- Fotos verarbeiten ---------------------------------------------
+// Als App auf dem Handy geöffnet (Startbildschirm oder ?app=1)
+const isPhone = () => document.body.classList.contains("app");
 let ocrWorker = null;
 function loadScript(src) {
   return new Promise((resolve, reject) => {
@@ -322,14 +324,24 @@ async function processQueue() {
         renderQueue();
         const [worker, meta] = await Promise.all([getOcrWorker(), getSearchMeta()]);
         // Zwei Durchgänge: normal und invertiert (helle Schrift auf dunklem Grund)
-        const big = scaled(img, 3200, null);
+        // Handy: kleineres Bild, damit der Browser nicht wegen Speichermangel neu lädt
+        const big = scaled(img, isPhone() ? 2000 : 3200, null);
+        URL.revokeObjectURL(img.src);
         const texts = [], lines = [];
-        for (const [n, canvas] of [[1, big], [2, contrastCopy(big, true)]]) {
+        for (const n of [1, 2]) {
+          // Handy: zweiter Durchgang nur, wenn der erste weder Telefon noch Website fand
+          if (n === 2 && isPhone()) {
+            const f = extractFromText(texts.join("\n"), lines, meta.plz || {});
+            if (f.phones.length || f.domains.length) break;
+          }
           job.pass = n;
+          const canvas = n === 1 ? big : contrastCopy(big, true);
           const { data } = await worker.recognize(canvas);
           texts.push(data.text.trim());
           lines.push(...(data.lines || []));
+          if (canvas !== big) canvas.width = canvas.height = 0;  // Speicher freigeben
         }
+        big.width = big.height = 0;
         job.text = texts.join("\n");
         job.found = extractFromText(job.text, lines, meta.plz || {});
         const ix = await loadShards(hintedKreise(job.found, meta));
@@ -410,7 +422,9 @@ async function pickCandidate(job, id) {
   const cand = job.candidates.find((c) => c.id === id);
   if (!cand) return;
   try {
-    const l = await fetchLead(cand);
+    // App auf dem Handy: keine ganze Kreisdatei laden – die Daten holt der PC beim Abgleich
+    const l = isPhone() ? { id: cand.id, name: cand.name, kreis: cand.kreis, phone: cand.phones[0] || "", website: cand.domains[0] || "" }
+      : await fetchLead(cand);
     if (!l) return;
     job.lead = l;
     Object.assign(job.form, {

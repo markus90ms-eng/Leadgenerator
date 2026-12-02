@@ -161,7 +161,7 @@ function syncApply(result) {
   }
   if (JSON.stringify([state.pipeline, state.eigene]) !== before) {
     updatePipeBadge();
-    if (state.tab === "eigene") ensureOwnKreise().then(() => render());
+    if (state.tab === "eigene" && !document.body.classList.contains("app")) ensureOwnKreise().then(() => render());
     else render();
   }
 }

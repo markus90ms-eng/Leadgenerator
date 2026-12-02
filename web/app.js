@@ -450,7 +450,7 @@ async function init() {
 
   const startTab = document.body.classList.contains("app") ? "eigene" : location.hash.slice(1); // App: nur Eigene Leads
   switchTab(["eigene", "search", "new", "news", "pipeline", "sfonly"].includes(startTab) ? startTab : "search");
-  loadKreis();
+  if (!document.body.classList.contains("app")) loadKreis(); // App: keine Firmenliste laden (spart Speicher)
 }
 
 function setAllCats(on) {
@@ -536,7 +536,8 @@ function switchTab(tab) {
   $("#pipe-tabs").hidden = tab !== "pipeline";
   renderQueue();
   render();
-  if (tab === "eigene") {
+  if (tab === "eigene" && document.body.classList.contains("app")) render(); // App: Abgleich mit der Firmensuche macht der PC
+  else if (tab === "eigene") {
     syncOwnWithSearch().catch(() => {}).then(ensureOwnKreise).then(() => state.tab === "eigene" && render());
   }
 }
