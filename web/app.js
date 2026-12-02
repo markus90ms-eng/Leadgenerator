@@ -448,7 +448,7 @@ async function init() {
     setMedia(g === "alle" ? Object.keys(state.meta.media || {}) : g === "keine" ? [] : state.meta.media_groups?.[g] || []);
   }));
 
-  const startTab = location.hash.slice(1);
+  const startTab = document.body.classList.contains("app") ? "eigene" : location.hash.slice(1); // App: nur Eigene Leads
   switchTab(["eigene", "search", "new", "news", "pipeline", "sfonly"].includes(startTab) ? startTab : "search");
   loadKreis();
 }

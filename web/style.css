@@ -278,6 +278,7 @@ aside input[type=text], aside input[type=password] { width: 100%; padding: 7px 8
 /* App-Ansicht (vom Startbildschirm): bei Eigene Leads nur Foto und Abgleich, Reiter ohne Analyse-Ansichten */
 body.app[data-tab=eigene] aside section[data-fold]:not([data-fold=fotos]):not([data-fold=sync]),
 body.app[data-tab=eigene] aside .fold-all, body.app[data-tab=eigene] #folder-box, body.app[data-tab=eigene] #photo-drop { display: none; }
-body.app #tabs button[data-tab=news], body.app #tabs button[data-tab=sfonly], body.app #tabs button[data-tab=new] { display: none; }
+/* Die App ist nur zum Fotografieren da: keine Reiter, keine Karte/CSV – nur Eigene Leads */
+body.app #tabs, body.app #toggle-map, body.app #export, body.app #map, body.app #aside-handle { display: none !important; }
 body.app .camera-btn { display: block; padding: 18px; }
 body.app .camera-btn b { font-size: 18px; }
