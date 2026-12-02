@@ -38,6 +38,7 @@ const fmtDate = (iso) => (iso ? iso.split("-").reverse().join(".") : "");
 
 function store(key, value) {
   try { localStorage.setItem("leadgen:" + key, JSON.stringify(value)); } catch (_) {}
+  if (key === "pipeline") window.syncSoon?.(); // Abgleich Handy <-> PC (sync.js)
 }
 function load(key, fallback) {
   try { return JSON.parse(localStorage.getItem("leadgen:" + key)) ?? fallback; } catch (_) { return fallback; }
@@ -357,6 +358,10 @@ function initFolds() {
 }
 
 async function init() {
+  // Als App vom Startbildschirm des Handys geöffnet: aufgeräumte Ansicht
+  if (new URLSearchParams(location.search).has("app") || matchMedia("(display-mode: standalone)").matches) {
+    document.body.classList.add("app");
+  }
   state.pipeline = load("pipeline", {});
   state.pipeTab = load("pipeTab", "alle");
   updatePipeBadge();
@@ -517,6 +522,7 @@ const selectedTopics = () => [...document.querySelectorAll("#topics input:checke
 
 function switchTab(tab) {
   state.tab = tab;
+  document.body.dataset.tab = tab;
   state.focus = null;
   state.limit = 200;
   history.replaceState(null, "", "#" + tab);
@@ -800,10 +806,13 @@ function save(lead, patch) {
     size, size_rank, size_why, ampel: _a, ampel_pts, ampel_why, ...raw } = lead;
   const key = pipeKey(lead);
   const entry = state.pipeline[key] || state.pipeline[lead.id] || { status: "neu", notes: "", lead: raw };
-  if (key !== lead.id) delete state.pipeline[lead.id]; // älterer Einzel-Eintrag geht in der Gruppe auf
+  if (key !== lead.id && state.pipeline[lead.id]) { // älterer Einzel-Eintrag geht in der Gruppe auf
+    delete state.pipeline[lead.id];
+    window.markDeleted?.("pipeline", lead.id);
+  }
   const before = entry.status;
   Object.assign(entry, patch, { updated: new Date().toISOString() });
-  if (entry.status === "neu" && !entry.notes && !entry.contact) delete state.pipeline[key];
+  if (entry.status === "neu" && !entry.notes && !entry.contact) { delete state.pipeline[key]; window.markDeleted?.("pipeline", key); }
   else state.pipeline[key] = entry;
   store("pipeline", state.pipeline);
   updatePipeBadge();

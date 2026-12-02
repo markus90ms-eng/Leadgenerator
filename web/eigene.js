@@ -528,6 +528,7 @@ async function keepJob(key, button) {
     name: f.name.trim(), category: f.category, kreis: f.kreis, address: f.address.trim(),
     phone: f.phone.trim(), website: f.website.trim(), email: f.email.trim(),
     photo: job.thumb, ocr: (job.text || "").slice(0, 600), created: new Date().toISOString().slice(0, 10),
+    updated: new Date().toISOString(),
   };
   delete lead.first_seen;
   if (lead.lat == null && lead.address) Object.assign(lead, await geocode(lead.address, lead.kreis));
@@ -542,6 +543,7 @@ async function keepJob(key, button) {
 function storeEigene() {
   try {
     localStorage.setItem("leadgen:eigene", JSON.stringify(state.eigene));
+    window.syncSoon?.(); // Abgleich Handy <-> PC (sync.js)
     return true;
   } catch (_) {
     message("Der Speicher im Browser ist voll. Bitte eine Sicherung speichern und alte eigene Leads löschen.");
@@ -553,7 +555,8 @@ function deleteOwn(id) {
   const l = state.eigene[id];
   if (!l || !confirm(`„${l.name}“ aus den eigenen Leads löschen?`)) return;
   delete state.eigene[id];
-  delete state.pipeline[id];
+  window.markDeleted?.("eigene", id);
+  if (state.pipeline[id]) { delete state.pipeline[id]; window.markDeleted?.("pipeline", id); }
   storeEigene();
   store("pipeline", state.pipeline);
   render();
@@ -572,7 +575,7 @@ async function ensureOwnKreise() {
 // ---------- Abgleich eigener Leads mit der Firmensuche ----------------------
 // Beim Öffnen von "Eigene Leads": Treffer in der Firmensuche (Telefon, Website,
 // E-Mail oder Name + PLZ) liefern die aktuellen Daten; Foto und Text bleiben.
-const OWN_KEEP = ["id", "match", "photo", "ocr", "created", "fs_new"];
+const OWN_KEEP = ["id", "match", "photo", "ocr", "created", "updated", "fs_new"];
 let ownSync = null;
 
 function ownFound(own, meta) {
@@ -625,6 +628,7 @@ function syncOwnWithSearch() {
         if (next.match && state.pipeline[o.id] && !state.pipeline[next.match] && !(next.grp && state.pipeline["grp:" + next.grp])) {
           state.pipeline[next.grp ? "grp:" + next.grp : next.match] = state.pipeline[o.id];
           delete state.pipeline[o.id];
+          window.markDeleted?.("pipeline", o.id);
           store("pipeline", state.pipeline);
         }
         state.eigene[o.id] = next;
@@ -770,6 +774,8 @@ function initEigene() {
   state.eigene = load("eigene", {});
   const input = $("#photo-input");
   input.onchange = () => { addPhotos([...input.files]); input.value = ""; };
+  const cam = $("#camera-input");  // Handy: Kamera direkt öffnen
+  if (cam) cam.onchange = () => { addPhotos([...cam.files]); cam.value = ""; };
   const drop = $("#photo-drop");
   drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
   drop.ondragleave = () => drop.classList.remove("over");

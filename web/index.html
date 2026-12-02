@@ -7,6 +7,12 @@
   <title>Leadgenerator BW</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#0b5cad">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Leads">
 </head>
 <body>
 <header>
@@ -51,6 +57,11 @@
 
     <section class="only-eigene" data-fold="fotos">
       <label>Fotos hinzufügen</label>
+      <label class="photo-drop camera-btn" for="camera-input">
+        <b>📷 Foto aufnehmen</b>
+        <span>Kamera öffnen – Plakat, Schild oder Fahrzeug fotografieren</span>
+      </label>
+      <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
       <label class="photo-drop" id="photo-drop" for="photo-input">
         <b>📷 Fotos auswählen</b>
         <span>Fahrzeug- oder Schildwerbung, Plakate, Flyer … (mehrere auf einmal möglich)</span>
@@ -65,7 +76,7 @@
         </div>
         <p class="hint">Fotos aus diesem Ordner werden beim Öffnen der Seite automatisch eingelesen und danach in den Unterordner „eingelesen“ verschoben. Nur in Edge/Chrome am PC.</p>
       </div>
-      <p class="hint">Die Texterkennung läuft direkt in deinem Browser. Telefonnummer, Website und Firmenname werden mit allen Betrieben in Baden-Württemberg abgeglichen. Die Fotos bleiben auf deinem Gerät.</p>
+      <p class="hint">Die Texterkennung läuft direkt in deinem Browser. Telefonnummer, Website und Firmenname werden mit allen Betrieben in Baden-Württemberg abgeglichen. Die Fotos bleiben auf deinem Gerät; mit „Handy &amp; PC abgleichen“ wird nur ein kleines Vorschaubild in deinem privaten Speicher abgelegt.</p>
     </section>
 
     <section class="only-search only-new only-news" data-fold="kreis">
@@ -190,6 +201,30 @@
       <label class="check"><input type="checkbox" id="only-near"> nur Betriebe mit Ströer-Fläche im Umkreis</label>
     </section>
 
+    <section class="only-pipeline only-eigene" data-fold="sync">
+      <label>Handy &amp; PC abgleichen</label>
+      <div class="stand" id="sync-status">Nicht verbunden</div>
+      <div id="sync-form">
+        <label class="small" for="sync-repo">Privater GitHub-Speicher</label>
+        <input type="text" id="sync-repo" placeholder="markus90ms-eng/leadgenerator-daten" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <label class="small" for="sync-token">Zugangsschlüssel</label>
+        <input type="password" id="sync-token" placeholder="github_pat_…" autocomplete="off">
+        <button id="sync-connect" class="primary">Verbinden</button>
+      </div>
+      <div id="sync-actions" class="backup" hidden>
+        <button id="sync-now">Jetzt abgleichen</button>
+        <button id="sync-off">Trennen</button>
+      </div>
+      <p class="hint">Eigene Leads, Status und Notizen werden über einen privaten Speicher in deinem GitHub-Konto zwischen Handy und PC abgeglichen. <a href="#" id="sync-help">So richtest du ihn ein</a></p>
+      <ol class="hint sync-steps" id="sync-steps" hidden>
+        <li>Auf github.com oben rechts „+“ → „New repository“: Name z. B. <b>leadgenerator-daten</b>, <b>Private</b> wählen, „Create repository“.</li>
+        <li>Profilbild → Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → „Generate new token“.</li>
+        <li>Name z. B. „Leadgenerator Abgleich“, Ablauf z. B. 1 Jahr. Bei „Repository access“ <b>Only select repositories</b> → leadgenerator-daten.</li>
+        <li>Bei „Permissions“ → Repository permissions → <b>Contents: Read and write</b>. Sonst nichts. „Generate token“.</li>
+        <li>Schlüssel kopieren und hier zusammen mit <b>dein-konto/leadgenerator-daten</b> eintragen – auf dem PC und auf dem Handy je einmal.</li>
+      </ol>
+    </section>
+
     <section class="only-pipeline only-eigene" data-fold="sicherung">
       <label>Sicherung</label>
       <p class="hint">Eigene Leads, Status und Notizen werden nur in diesem Browser gespeichert. Sichere sie ab und zu als Datei.</p>
@@ -258,5 +293,6 @@
 <script src="eigene.js"></script>
 <script src="app.js"></script>
 <script src="sfscan.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

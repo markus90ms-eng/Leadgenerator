@@ -262,3 +262,22 @@ td.status-note textarea:focus { height: 70px; }
 .star-btn:hover { background: #f2b705; color: #3d3200; }
 .star-sum { color: #8a5a00; }
 .sfo-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 8px 0 10px; } .sfo-bar select, .sfo-bar input { width: auto; max-width: 100%; }
+
+/* Handy-App: Kamera-Knopf nur auf Touch-Geräten, Abgleich Handy <-> PC */
+.camera-btn { display: none; margin-bottom: 8px; background: var(--accent); border-color: var(--accent); }
+.camera-btn b, .camera-btn span { color: #fff; }
+@media (pointer: coarse) { .camera-btn { display: block; } }
+aside input[type=text], aside input[type=password] { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; color: inherit; }
+#sync-connect { width: 100%; margin-top: 8px; }
+.stand.ok { color: var(--good); }
+.stand.bad { color: var(--bad); }
+.sync-steps { padding-left: 18px; margin: 6px 0 0; }
+.sync-steps li { margin-bottom: 4px; }
+/* Schmale Bildschirme: Filterleiste scrollt mit der Seite statt in sich */
+@media (max-width: 860px) { aside { position: static; max-height: none; overflow: visible; } }
+/* App-Ansicht (vom Startbildschirm): bei Eigene Leads nur Foto und Abgleich, Reiter ohne Analyse-Ansichten */
+body.app[data-tab=eigene] aside section[data-fold]:not([data-fold=fotos]):not([data-fold=sync]),
+body.app[data-tab=eigene] aside .fold-all, body.app[data-tab=eigene] #folder-box, body.app[data-tab=eigene] #photo-drop { display: none; }
+body.app #tabs button[data-tab=news], body.app #tabs button[data-tab=sfonly], body.app #tabs button[data-tab=new] { display: none; }
+body.app .camera-btn { display: block; padding: 18px; }
+body.app .camera-btn b { font-size: 18px; }
