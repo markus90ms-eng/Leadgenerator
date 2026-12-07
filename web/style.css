@@ -168,8 +168,8 @@ aside label.btn.sf-csv:hover { border-color: var(--accent); }
 .mail-btn { margin-top: 4px; }
 
 /* Mail-Dialog */
-#mail-dialog { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(720px, 94vw); max-height: 92vh; }
-#mail-dialog::backdrop { background: rgba(20, 25, 35, .45); }
+#mail-dialog, #fundament-dialog { border: 1px solid var(--line); border-radius: 12px; padding: 0; width: min(720px, 94vw); max-height: 92vh; }
+#mail-dialog::backdrop, #fundament-dialog::backdrop { background: rgba(20, 25, 35, .45); }
 .mail-form { padding: 18px 20px; display: grid; gap: 10px; }
 .mail-form h3 { margin: 0; font-size: 16px; }
 .mail-form label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
@@ -245,6 +245,10 @@ tr.row-acts td { padding: 2px 10px 10px; }
 .ib.p { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
 .ib.p:hover { filter: brightness(1.1); color: #fff; }
 .ib.m { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.ib.fundament { background: #f1eafb; color: #54318b; border-color: #7855ab; font-weight: 600; }
+.ib.fundament:hover { background: #e8dcf8; color: #43216f; border-color: #54318b; }
+#fundament-dialog p { margin: 0; font-size: 13px; }
+#fundament-status { font-size: 13px; }
 .ib.h { color: var(--muted); }
 .ib.del { color: var(--bad); }
 td.status-note select { width: 140px; min-width: 0; }
