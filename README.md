@@ -20,6 +20,14 @@ Vertriebstool zur Neukundensuche für Werbung (Außenwerbung / DOOH) in **Baden-
 - **Nachschlagen** – Links zu North Data, Handelsregister und Jobbörse je Betrieb.
 - **Ströer-Werbeträger im Umkreis** – zeigt pro Betrieb die Ströer-Flächen in der Nähe (Großfläche, City-Light, DOOH …), filterbar nach Trägerart, mit Kartenebene und CSV-Spalten. Quelle: öffentliche Ströer-Standortkarte; nur Ströer-eigene Flächen (Pächter 368, 252), ohne Preise.
 
+## Fundament PRO – manuelle Unternehmensübergabe
+
+Der Button **Fundament PRO** neben Pitch öffnet eine Vorschau mit ausgewählten Unternehmensdaten und einem Arbeitsauftrag für die Werbeberatung. Beim ersten Mal die freigegebene HTTPS-Adresse der KI-Plattform eintragen (ohne Zugangsdaten oder URL-Parameter). Die Adresse bleibt im Browser und wird nicht in die Pipeline-Synchronisation aufgenommen.
+
+Mit **Kopieren & öffnen** wird der Auftrag in die Zwischenablage kopiert und die Plattform in einem neuen Tab geöffnet. Dort den passenden Assistenten auswählen und den Auftrag manuell einfügen. Falls Browser das Kopieren oder Öffnen blockieren, stehen eine Textvorschau, manuelles Kopieren und ein separater Link zur Verfügung.
+
+Es gibt keine direkte API-Anbindung und keine automatische Nachrichtenübermittlung. Private Notizen, Ansprechpartner, Fotos, Zugangsdaten und CRM-Status werden nicht in den Auftrag übernommen. Vor der Übergabe die Daten und die freigegebene Zieladresse prüfen. Werbeträgerzahlen sind keine bestätigte Verfügbarkeit; ein neuer Scan-Eintrag ist keine bestätigte Neueröffnung. Der bestehende Claude-Pitch bleibt unverändert.
+
 ## Web-Version (ohne Installation)
 
 **https://markus90ms-eng.github.io/Leadgenerator/**
