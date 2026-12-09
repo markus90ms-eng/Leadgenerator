@@ -18,7 +18,7 @@ import urllib.request
 from collections import Counter
 from datetime import date, timedelta
 
-from . import news, osmimport, overture, stroeer, webcheck
+from . import ratsinfo, news, osmimport, overture, stroeer, webcheck
 from .categories import CATEGORIES, GROUPS
 from .regions import KREISE
 
@@ -543,6 +543,8 @@ def main(argv=None):
 
     # Landesweite Expansions-/Ansiedlungsmeldungen (Fachpresse, Franchise, Gemeinderat, neue Mieter)
     expansion = news.search_expansion(days=90)
+    # Gemeinderats-Vorlagen (OParl) der Städte, die die Schnittstelle anbieten
+    expansion = ratsinfo.harvest(days=120, log=lambda m: print(m, flush=True)) + expansion
     if expansion:
         write(args.out, "data/news/expansion.json", {"updated": today, "items": expansion})
     else:

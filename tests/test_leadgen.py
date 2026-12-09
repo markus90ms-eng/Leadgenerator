@@ -10,7 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from leadgen import news, overpass, overture, service, stroeer, webcheck  # noqa: E402
+from leadgen import news, overpass, overture, ratsinfo, service, stroeer, webcheck  # noqa: E402
 from leadgen.categories import CATEGORIES, GROUPS, classify, classify_overture  # noqa: E402
 from leadgen.db import Store  # noqa: E402
 from leadgen.regions import KREISE  # noqa: E402
@@ -287,6 +287,7 @@ class WebExportTest(unittest.TestCase):
             real_exp = news.search_expansion
             with mock.patch.object(news, "search_news", lambda ags, topics=None, days=30: real(ags, topics, days, fetch=lambda u: RSS)), \
                     mock.patch.object(news, "search_expansion", lambda days=90: real_exp(days, fetch=lambda u: RSS_EXPANSION)), \
+                    mock.patch.object(ratsinfo, "harvest", lambda days=120, log=print: []), \
                     mock.patch.object(overture, "read_places", fake_overture_read), \
                     mock.patch.object(webcheck, "fetch", fake_web_fetch), \
                     mock.patch.object(webexport, "fetch_previous",
@@ -377,6 +378,31 @@ class WebExportTest(unittest.TestCase):
                              lambda url, timeout=10: (url, "<p>Willkommen</p>") if "robots" not in url else None)
         self.assertNotIn("imp", sig)
         self.assertTrue(webcheck.is_current({"v": 5}) and not webcheck.is_current({"v": 4}) and not webcheck.is_current({"v": 4}, strict=True))
+
+    def test_ratsinfo_reads_newest_papers_both_orders(self):
+        from datetime import date
+        ulm = {"https://u/system": {"body": "https://u/bodies"},
+               "https://u/bodies": {"data": [{"paper": "https://u/papers"}]},
+               "https://u/papers": {"data": [
+                   {"date": "2026-12-01", "name": "Bebauungsplan Fachmarktzentrum Nord", "paperType": "Beschlussvorlage"},
+                   {"date": "2026-11-20", "name": "Haushaltssatzung 2027"},
+                   {"date": "2026-11-10", "name": "Satzung über Werbeanlagen in der Innenstadt", "mainFile": {"accessUrl": "https://u/f.pdf"}}],
+                   "links": {}}}
+        more = {"https://m/system": {"body": "https://m/bodies"},
+                "https://m/bodies": {"data": [{"paper": "https://m/paper"}]},
+                "https://m/paper": {"data": [{"date": "2009-01-01", "name": "Bebauungsplan alt"}], "pagination": {"totalPages": 3}},
+                "https://m/paper?page=3": {"data": [{"date": "2026-11-30", "name": "Bauvorhaben Drive-in Tankstelle Süd"}]},
+                "https://m/paper?page=2": {"data": [{"date": "2026-08-01", "name": "Neubau Hotel am Bahnhof"}]},
+                "https://m/paper?page=1": {"data": [{"date": "2009-01-01", "name": "Bebauungsplan alt"}]}}
+        pages = {**ulm, **more}
+        with mock.patch.object(ratsinfo, "CITIES", [("08421", "Ulm", "https://u/system"), ("08115", "Herrenberg", "https://m/system")]):
+            items = ratsinfo.harvest(days=60, fetch=lambda url: pages[url], log=lambda m: None, today=date(2026, 12, 9))
+        titles = [i["title"] for i in items]
+        self.assertEqual(titles, ["Ulm: Bebauungsplan Fachmarktzentrum Nord", "Herrenberg: Bauvorhaben Drive-in Tankstelle Süd",
+                                  "Ulm: Satzung über Werbeanlagen in der Innenstadt"])
+        self.assertEqual(items[2]["topic"], "Werbeanlagen (Ströer)")
+        self.assertEqual(items[2]["link"], "https://u/f.pdf")
+        self.assertEqual(items[1]["kreise"], ["08115"])
 
     def test_expansion_radar_assigns_kreise(self):
         items = news.search_expansion(fetch=lambda url: RSS_EXPANSION)
