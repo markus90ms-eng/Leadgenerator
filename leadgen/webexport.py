@@ -241,6 +241,43 @@ def group_shard(key):
     return "%x" % (sum(key.encode()) % 16)
 
 
+# Öffentliche Stellen und Kirchen sind keine Werbekunden-"Betreiber"
+_NOT_OPERATOR = re.compile(r"\b(stadt|gemeinde|landkreis|landratsamt|kirche|kirchengemeinde|bistum|dioezese|erzdioezese|"
+                           r"evangelisch|katholisch|universitaet|hochschule|land baden|bundesrepublik|zweckverband)\b")
+
+
+def build_operators(leads_by_kreis, min_sites=3, limit=500):
+    """Große Betreiber: Betriebe mit derselben Firma laut Impressum, über Standorte, Kreise
+    und Marken hinweg (z. B. ein Franchise-Partner mit mehreren Marken)."""
+    ops = {}
+    for ags, leads in leads_by_kreis.items():
+        for lead in leads:
+            imp = (lead.get("ws") or {}).get("imp") or {}
+            firm = (imp.get("f") or "").strip()
+            key = _fold(firm).strip()
+            if len(key) < 4 or _NOT_OPERATOR.search(key):
+                continue
+            o = ops.setdefault(key, {"f": firm, "sitz": " ".join(filter(None, [imp.get("p"), imp.get("o")])),
+                                     "n": 0, "kreise": Counter(), "cats": Counter(), "domains": set(), "jobs": 0, "m": []})
+            o["n"] += 1
+            o["kreise"][ags] += 1
+            o["cats"][lead.get("category") or ""] += 1
+            o["domains"].add(own_domain(lead) or "")
+            o["jobs"] = max(o["jobs"], (lead.get("ws") or {}).get("jobs") or 0)
+            if len(o["m"]) < 80:
+                o["m"].append([lead.get("id"), lead.get("name"), ags, lead.get("city") or ""])
+    out = []
+    for o in sorted(ops.values(), key=lambda o: (-o["n"], o["f"])):
+        if o["n"] < min_sites:
+            continue
+        out.append({"f": o["f"], "sitz": o["sitz"], "n": o["n"], "kreise": dict(o["kreise"]),
+                    "cats": [c for c, _ in o["cats"].most_common(3) if c], "marken": len(o["domains"] - {""}),
+                    "jobs": o["jobs"], "m": o["m"]})
+        if len(out) >= limit:
+            break
+    return out
+
+
 def write_groups(out, groups):
     shards = {c: {} for c in "0123456789abcdef"}
     for key, g in groups.items():
@@ -474,6 +511,9 @@ def main(argv=None):
     groups = build_groups(merged)
     write_groups(args.out, groups)
     print(f"Gruppen: {len(groups)} Gruppen mit gleicher Website, {sum(g['n'] for g in groups.values())} Betriebe", flush=True)
+    operators = build_operators(merged)
+    write(args.out, "data/betreiber.json", {"updated": today, "items": operators})
+    print(f"Große Betreiber: {len(operators)} mit mindestens 3 Standorten", flush=True)
 
     # 3. Je Kreis schreiben
     status, updated, all_rows = {}, 0, []
@@ -500,6 +540,16 @@ def main(argv=None):
         status[ags]["stroeer"] = write_stroeer(ags, args.out, args.previous, today, stroeer_by_kreis)
         print(f"{kreis['name']}: {status[ags]['count']} Betriebe, {status[ags]['news']} Meldungen, "
               f"{status[ags]['stroeer']} Ströer-Flächen", flush=True)
+
+    # Landesweite Expansions-/Ansiedlungsmeldungen (Fachpresse, Franchise, Gemeinderat, neue Mieter)
+    expansion = news.search_expansion(days=90)
+    if expansion:
+        write(args.out, "data/news/expansion.json", {"updated": today, "items": expansion})
+    else:
+        previous = fetch_previous(args.previous, "data/news/expansion.json")
+        if previous:
+            write(args.out, "data/news/expansion.json", previous)
+    print(f"Expansions-Radar: {len(expansion)} Meldungen", flush=True)
 
     write(args.out, "data/suche/meta.json", {"fields": ["id", "name", "kreis", "phone", "domain", "plz"],
                                              "plz": plz_table(all_rows), "vorwahl": vorwahl_table(all_rows)})

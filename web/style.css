@@ -303,3 +303,10 @@ details.trends summary { cursor: pointer; font-weight: 600; }
 .season-editor { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .season-editor label.check { display: flex; gap: 8px; align-items: center; margin: 3px 0; }
 .season-editor select { width: auto; padding: 3px 6px; }
+.badge.franchise { background: #eef2ff; color: #3730a3; }
+.chip.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.operator-detail { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fafbfc; font-size: 13px; }
+.operator-detail ul { margin: 6px 0 0; padding-left: 18px; max-height: 220px; overflow: auto; }
+.exp-item { font-size: 13px; margin: 3px 0; }
+.exp-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+.exp-box .news-item { border-bottom: 1px solid #ede9fe; }

@@ -75,6 +75,7 @@ function score(l, reason, near) {
   if (l.hours) parts.push([5, "Aktiv (Öffnungszeiten)"]);
   if (near?.count) parts.push([10, "Ströer-Fläche im Umkreis"]);
   if (l.chain) parts.push([-25, "Kette/Filiale (zentrales Marketing)"]);
+  if (l.franchise) parts.push([5, "Franchise: regionaler Partner entscheidet mit"]);
   if (l.ws?.jobs || l.ws?.kar) parts.push([5, "sucht Personal"]);
   if (l.pt === "privat") parts.push([10, "Privater Träger"]);
   if (l.pt === "öffentlich") parts.push([-5, "Öffentlicher Träger"]);
@@ -97,6 +98,8 @@ const ownMatchIds = () => new Set(Object.values(state.eigene).map((o) => o.match
 function enrich(l, since) {
   // Verbund-Märkte: gemeinsame Website (z. B. edeka.de) sagt nichts über eigene Standorte
   if (l.chain && isVerbund(l)) l = { ...l, chain: 0, verbund: 1, st: undefined, grp: undefined };
+  // Franchise (z. B. Taco Bell, KFC): regionaler Partner entscheidet mit -> keine ausgeblendete Kette
+  else if (l.chain && isFranchise(l)) l = { ...l, chain: 0, franchise: 1 };
   const reason = newReason(l, since);
   const p = pipeEntry(l);
   const kreis = l.kreis || p?.lead?.kreis;
@@ -887,6 +890,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     l.photo ? `<span class="badge foto">Eigenes Foto${l.created ? " " + fmtDate(l.created) : ""}</span>` : "",
     l.chain ? `<span class="badge chain">Kette${l.brand ? ": " + esc(l.brand) : ""}</span>` : "",
     l.verbund ? `<span class="badge pt" title="Marke eines Händlerverbunds – die Märkte werden oft von selbstständigen Kaufleuten geführt, die selbst über Werbung entscheiden">Verbund: oft selbstständig</span>` : "",
+    l.franchise ? `<span class="badge franchise" title="Marke wird von regionalen Franchise-Partnern betrieben – der Partner entscheidet über lokale Werbung mit">Franchise: regionaler Partner${l.brand ? " · " + esc(l.brand) : ""}</span>` : "",
     l.pt ? `<span class="badge pt">${esc(l.pt)}</span>` : "",
     l.u ? `<span class="badge chain" title="Eintrag aus Overture mit geringer Sicherheit – vor dem Anruf kurz prüfen">unsicher</span>` : "",
     state.tab === "eigene" ? ownSyncBadge(l) : ownIds.has(l.id) ? `<span class="badge foto" title="Du hast diesen Betrieb auch unter „Eigene Leads“ (Foto); Status und Notiz gelten für beide">📷 Eigener Lead</span>` : "",
@@ -997,14 +1001,15 @@ function renderNews() {
   $("#summary").innerHTML = all.length
     ? `<b>${items.length}</b> Meldungen der letzten 60 Tage zu Eröffnungen, Gründungen & Start-ups in ${esc(kreisName(ags))}`
     : state.newsData[ags] ? "Keine Meldungen gefunden." : "";
-  $("#results").innerHTML = items.length ? `<div class="news-list">${items.map((n, i) => `
+  ensureExtraData();
+  $("#results").innerHTML = expansionNewsHtml(ags) + (items.length ? `<div class="news-list">${items.map((n, i) => `
     <div class="news-item">
       <div>
         <a class="title" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
         <div class="meta"><span class="badge topic">${esc(n.topic)}</span> ${esc(n.ort)} · ${esc(n.source)} · ${fmtDate(n.published)}</div>
       </div>
       <button data-news="${i}">${state.pipeline["news:" + n.link] ? "✓ In Pipeline" : "Als Lead merken"}</button>
-    </div>`).join("")}</div>` : "";
+    </div>`).join("")}</div>` : "");
   document.querySelectorAll("button[data-news]").forEach((b) => (b.onclick = () => {
     const n = items[+b.dataset.news];
     save({ id: "news:" + n.link, name: n.title, category: "", kind: n.topic, kreis: ags, address: n.ort,

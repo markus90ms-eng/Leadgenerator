@@ -112,6 +112,7 @@ function occasionText(l) {
 
 // ---------- Überblick "Anlässe & Trends" (Firmensuche) -------------------------
 function trendsHtml() {
+  ensureExtraData();
   const data = state.kreisData[$("#kreis").value];
   if (!data || state.tab !== "search" || state.starView || state.similar) return "";
   const since = monthsAgo(3);
@@ -145,6 +146,9 @@ function trendsHtml() {
         <div class="label">🎉 Jubiläen dieses und nächstes Jahr</div>${jubis ? `<button class="chip" id="trend-jubi">${jubis} Betriebe zeigen</button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}
         ${good ? `<div class="label">✅ Läuft bei dir gut</div>${good}` : ""}</div>
     </div>
+    ${expansionTeaser($("#kreis").value)}
+    <div class="label">🏢 Große Betreiber im Kreis (gleiche Firma laut Impressum, über Standorte und Marken)</div>
+    ${operatorsHtml($("#kreis").value)}
     <div id="season-editor" hidden></div></details>`;
 }
 
@@ -213,3 +217,65 @@ function showSimilar(key) {
   if ($("#kreis").value !== kreis) { $("#kreis").value = kreis; store("kreis", kreis); loadKreis(); }
   else render();
 }
+
+
+// ---------- Franchise: regionaler Partner statt Zentrale ---------------------
+// Diese Marken werden meist von regionalen Franchise-Partnern betrieben – die entscheiden
+// über lokale Werbung mit. Sie zählen daher nicht als (ausgeblendete) Kette.
+const FRANCHISE = /\b(taco bell|kfc|pizza hut|burger king|mcdonald'?s|subway|domino'?s|five guys|wendy'?s|popeyes|dunkin|starbucks|backwerk|kamps|coffee fellows|l'osteria|hans im gl(?:ü|ue)ck|peter pane|vapiano|nordsee|clever ?fit|mrs\.? sporty|anytime fitness|kieser|injoy|easyfitness|bodystreet|schülerhilfe|schuelerhilfe|studienkreis|engel ?& ?völkers|engel ?& ?voelkers|re\/?max|town ?& ?country|fressnapf|obi|sixt|europcar|mister minit|joey'?s|call a pizza|smiley'?s|pizza max|ditsch|le crobag|yorma'?s|valora)\b/i;
+const isFranchise = (l) => FRANCHISE.test(`${l.brand || ""} ${l.name || ""}`);
+
+// ---------- Zusatzdaten: Expansions-Radar und große Betreiber -----------------
+// state.expansion (data/news/expansion.json), state.operators (data/betreiber.json) und
+// state.openOperator werden beim ersten Bedarf gesetzt (state entsteht erst in app.js)
+let extraLoading = false;
+function ensureExtraData() {
+  if (extraLoading || (state.expansion && state.operators)) return;
+  extraLoading = true;
+  Promise.all([
+    getJson("data/news/expansion.json").catch(() => ({ items: [] })),
+    getJson("data/betreiber.json").catch(() => ({ items: [] })),
+  ]).then(([exp, ops]) => { state.expansion = exp.items || []; state.operators = ops.items || []; render(); });
+}
+
+const expansionFor = (ags) => (state.expansion || []).filter((n) => !n.kreise?.length || n.kreise.includes(ags));
+
+function operatorsHtml(ags) {
+  const ops = (state.operators || []).filter((o) => o.kreise[ags]).slice(0, 10);
+  if (!ops.length) return '<span class="sub">Werden aus den Impressum-Daten erfasst.</span>';
+  const name = (id) => state.meta.categories.find((c) => c.id === id)?.name || id;
+  const chips = ops.map((o) => `<button class="chip${state.openOperator === o.f ? " on" : ""}" data-operator="${esc(o.f)}"
+    title="${esc(o.cats.map(name).join(", "))}">${esc(o.f)} · ${o.n} Standorte${Object.keys(o.kreise).length > 1 ? `, ${Object.keys(o.kreise).length} Kreise` : ""}${o.marken > 1 ? `, ${o.marken} Marken` : ""}</button>`).join("");
+  const open = (state.operators || []).find((o) => o.f === state.openOperator);
+  const detail = open ? `<div class="operator-detail"><b>${esc(open.f)}</b>${open.sitz ? ` · Sitz laut Impressum: ${esc(open.sitz)}` : ""}
+    · ${open.n} Standorte${open.jobs ? ` · bis zu ${open.jobs} offene Stellen` : ""}<div class="sub">Branchen: ${esc(open.cats.map(name).join(", "))}</div>
+    <ul>${open.m.map(([id, n, k, city]) => `<li>${esc(n)} <span class="sub">${esc(city)} · ${esc(kreisName(k))}</span></li>`).join("")}</ul>
+    ${open.n > open.m.length ? `<div class="sub">… und ${open.n - open.m.length} weitere</div>` : ""}</div>` : "";
+  return chips + detail;
+}
+
+function expansionTeaser(ags) {
+  const items = expansionFor(ags).filter((n) => n.kreise?.includes(ags));
+  if (!items.length) return "";
+  return `<div class="label">🚀 Kommt bald / Expansion (Fachpresse & Ankündigungen)</div>
+    ${items.slice(0, 4).map((n) => `<div class="exp-item"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+      <span class="sub"> · ${esc(n.source)} · ${fmtDate(n.published)}</span>${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}</div>`).join("")}
+    ${items.length > 4 ? `<a href="#" id="exp-more" class="small">alle ${items.length} im News-Radar</a>` : ""}`;
+}
+
+function expansionNewsHtml(ags) {
+  const items = expansionFor(ags);
+  if (!items.length) return "";
+  return `<div class="exp-box"><b>🚀 Expansion &amp; Ansiedlungen</b> <span class="sub">Fachpresse, Franchise, Gemeinderat und neue Mieter – letzte 90 Tage, ${
+    items.some((n) => n.kreise?.includes(ags)) ? "mit Bezug zu deinem Kreis zuerst" : "landesweit"}</span>
+    ${[...items].sort((a, b) => (b.kreise?.includes(ags) ? 1 : 0) - (a.kreise?.includes(ags) ? 1 : 0)).slice(0, 40).map((n) => `
+      <div class="news-item"><div><a class="title" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+        <div class="meta"><span class="badge topic">${esc(n.topic)}</span>${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}
+        ${esc(n.ort || "Baden-Württemberg")} · ${esc(n.source)} · ${fmtDate(n.published)}</div></div></div>`).join("")}</div>`;
+}
+
+document.addEventListener("click", (e) => {
+  const op = e.target.closest("[data-operator]");
+  if (op) { e.preventDefault(); state.openOperator = state.openOperator === op.dataset.operator ? null : op.dataset.operator; render(); return; }
+  if (e.target.closest("#exp-more")) { e.preventDefault(); switchTab("news"); render(); }
+});

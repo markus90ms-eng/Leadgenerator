@@ -91,6 +91,12 @@ WEB_PAGES = {
 }
 
 
+RSS_EXPANSION = b"""<?xml version="1.0"?><rss><channel>
+<item><title>Taco Bell kommt nach Sindelfingen - Kreiszeitung</title><link>https://example.com/taco</link>
+<source>Kreiszeitung</source><pubDate>Mon, 05 Oct 2026 08:00:00 GMT</pubDate></item>
+</channel></rss>"""
+
+
 def fake_web_fetch(url, timeout=10):
     page = WEB_PAGES.get(url)
     return (url, page) if page else None
@@ -278,7 +284,9 @@ class WebExportTest(unittest.TestCase):
             out = os.path.join(tmp, "site")
             real = news.search_news
             prev = {"updated": "2026-01-01", "leads": [{"id": "osm:node/10", "first_seen": ""}]}
+            real_exp = news.search_expansion
             with mock.patch.object(news, "search_news", lambda ags, topics=None, days=30: real(ags, topics, days, fetch=lambda u: RSS)), \
+                    mock.patch.object(news, "search_expansion", lambda days=90: real_exp(days, fetch=lambda u: RSS_EXPANSION)), \
                     mock.patch.object(overture, "read_places", fake_overture_read), \
                     mock.patch.object(webcheck, "fetch", fake_web_fetch), \
                     mock.patch.object(webexport, "fetch_previous",
@@ -369,6 +377,24 @@ class WebExportTest(unittest.TestCase):
                              lambda url, timeout=10: (url, "<p>Willkommen</p>") if "robots" not in url else None)
         self.assertNotIn("imp", sig)
         self.assertTrue(webcheck.is_current({"v": 5}) and not webcheck.is_current({"v": 4}) and not webcheck.is_current({"v": 4}, strict=True))
+
+    def test_expansion_radar_assigns_kreise(self):
+        items = news.search_expansion(fetch=lambda url: RSS_EXPANSION)
+        self.assertEqual(items[0]["title"], "Taco Bell kommt nach Sindelfingen")
+        self.assertEqual(items[0]["kreise"], ["08115"])
+        self.assertIn("Sindelfingen", items[0]["ort"])
+
+    def test_build_operators_across_brands(self):
+        from leadgen.webexport import build_operators
+        imp = {"f": "Schaal Gastro GmbH", "p": "71384", "o": "Weinstadt"}
+        leads = {"08115": [{"id": "a", "name": "Taco Bell", "category": "imbiss", "website": "tacobell.de", "ws": {"imp": imp}},
+                           {"id": "b", "name": "KFC", "category": "imbiss", "website": "kfc.de", "ws": {"imp": imp}}],
+                 "08111": [{"id": "c", "name": "Taco Bell", "category": "imbiss", "website": "tacobell.de", "ws": {"imp": imp}},
+                           {"id": "d", "name": "Rathaus", "ws": {"imp": {"f": "Stadt Böblingen"}}}]}
+        ops = build_operators(leads, min_sites=3)
+        self.assertEqual(len(ops), 1)
+        self.assertEqual((ops[0]["f"], ops[0]["n"], ops[0]["marken"], ops[0]["kreise"]),
+                         ("Schaal Gastro GmbH", 3, 2, {"08115": 2, "08111": 1}))
 
     def test_webcheck_founding_year(self):
         self.assertEqual(webcheck.founding_year("Ihr Malerbetrieb seit 1977 in Böblingen", 2026), 1977)

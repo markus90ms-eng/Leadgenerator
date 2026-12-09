@@ -17,13 +17,68 @@ TOPICS = {
     "gruendung": '("Gründung" OR "gegründet" OR "Gründer" OR "Gründerin")',
     "startup": '("Startup" OR "Start-up" OR "Jungunternehmen" OR "Finanzierungsrunde")',
     "expansion": '("neuer Standort" OR "Neubau" OR "zieht um" OR "expandiert" OR "Filiale")',
+    # Früh erkennen, was kommt: Ankündigungen, Bauanträge, Franchise, neue Mieter
+    "ansiedlung": '("eröffnet bald" OR "kommt nach" OR "soll eröffnen" OR "Ansiedlung" OR "Spatenstich" OR "Bauantrag" '
+                  'OR "Baugenehmigung" OR "Franchise" OR "Fachmarktzentrum" OR "Drive-in" OR "neuer Mieter")',
 }
 TOPIC_LABELS = {
     "eroeffnung": "Neueröffnung",
     "gruendung": "Gründung",
     "startup": "Start-up",
     "expansion": "Expansion / neuer Standort",
+    "ansiedlung": "Kommt bald / Ansiedlung",
 }
+
+# Landesweit: Fachpresse (Gastro, Handel, Franchise) und Ankündigungen mit Bezug zu Baden-Württemberg.
+# Die Treffer werden über die Ortsnamen im Titel den Kreisen zugeordnet.
+BW_PLACES = ('("Baden-Württemberg" OR Stuttgart OR Karlsruhe OR Freiburg OR Heilbronn OR Ulm OR Reutlingen '
+             'OR Esslingen OR Ludwigsburg OR Böblingen OR Sindelfingen OR Pforzheim OR Konstanz OR Tübingen '
+             'OR Heidenheim OR Aalen OR Göppingen OR Waiblingen OR Offenburg OR Ravensburg OR Friedrichshafen)')
+EXPANSION_QUERIES = {
+    "Fachpresse": "(site:tageskarte.io OR site:hogapage.de OR site:lexpress-franchise.com OR site:franchiseportal.de "
+                  "OR site:food-service.de OR site:ahgz.de OR site:gastgewerbe-magazin.de OR site:fmcg.de) " + BW_PLACES,
+    "Franchise & Expansion": '("Franchisepartner" OR "Franchise-Partner" OR "expandiert nach" OR "erste Filiale" '
+                             'OR "eröffnet erste" OR "neue Filialen" OR "Markteintritt") ' + BW_PLACES,
+    "Ansiedlung": '("Ansiedlung" OR "siedelt sich an" OR "Spatenstich" OR "Bauantrag" OR "Baugenehmigung") '
+                  '("Wirtschaftsförderung" OR "IHK" OR "Gemeinderat" OR "Gewerbegebiet") ' + BW_PLACES,
+    "Neue Mieter": '("Fachmarktzentrum" OR "Einkaufszentrum" OR "Gewerbeimmobilie") ("neuer Mieter" OR "Mieter stehen fest" '
+                   'OR "zieht ein" OR "eröffnet") ' + BW_PLACES,
+}
+
+
+def place_index():
+    """Ortsname (klein) -> Kreisschlüssel, aus den wichtigsten Orten je Kreis."""
+    from .regions import KREISE
+    index = {}
+    for ags, k in KREISE.items():
+        for ort in k["orte"]:
+            index.setdefault(ort.lower(), ags)
+    return index
+
+
+def search_expansion(days=90, fetch=None):
+    """Landesweite Expansions- und Ansiedlungsmeldungen, den Kreisen über Ortsnamen zugeordnet."""
+    fetch = fetch or _fetch
+    places = place_index()
+
+    def run(item):
+        label, query = item
+        try:
+            return parse_feed(fetch(feed_url(query, days)), "ansiedlung", "")  # topic wird unten gesetzt
+        except Exception:
+            return []
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        batches = list(pool.map(run, EXPANSION_QUERIES.items()))
+    unique = {}
+    for (label, _), batch in zip(EXPANSION_QUERIES.items(), batches):
+        for it in batch:
+            title = it["title"].lower()
+            it["topic"] = label
+            it["kreise"] = sorted({ags for ort, ags in places.items() if re.search(rf"\b{re.escape(ort)}\b", title)})
+            it["ort"] = ", ".join(o.title() for o in places if re.search(rf"\b{re.escape(o)}\b", title))[:80]
+            unique.setdefault(re.sub(r"\W+", "", title), it)
+    return sorted(unique.values(), key=lambda i: i["published"], reverse=True)
 
 
 def feed_url(query, days):
