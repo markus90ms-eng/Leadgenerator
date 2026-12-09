@@ -368,7 +368,15 @@ class WebExportTest(unittest.TestCase):
         sig = webcheck.check("https://beispiel.de/", "2026-10-15",
                              lambda url, timeout=10: (url, "<p>Willkommen</p>") if "robots" not in url else None)
         self.assertNotIn("imp", sig)
-        self.assertTrue(webcheck.is_current({"v": 3}) and not webcheck.is_current({"v": 3}, strict=True))
+        self.assertTrue(webcheck.is_current({"v": 5}) and not webcheck.is_current({"v": 4}) and not webcheck.is_current({"v": 4}, strict=True))
+
+    def test_webcheck_founding_year(self):
+        self.assertEqual(webcheck.founding_year("Ihr Malerbetrieb seit 1977 in Böblingen", 2026), 1977)
+        self.assertEqual(webcheck.founding_year("Gegründet im Jahr 1951. Neue Filiale seit 2021", 2026), 1951)
+        self.assertEqual(webcheck.founding_year("est. 1990", 2026), 1990)
+        self.assertEqual(webcheck.founding_year("seit 2026 neue Website, Telefon 0711 1977", 2026), 0)
+        sig = webcheck.analyze("<p>Familienbetrieb seit 1976</p>")
+        self.assertEqual(sig["gj"], 1976)
 
     def test_overture_phone_and_merge(self):
         self.assertEqual(overture.norm_phone("04971 31570001"), "07131570001")

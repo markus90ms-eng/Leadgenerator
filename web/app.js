@@ -78,6 +78,7 @@ function score(l, reason, near) {
   if (l.ws?.jobs || l.ws?.kar) parts.push([5, "sucht Personal"]);
   if (l.pt === "privat") parts.push([10, "Privater Träger"]);
   if (l.pt === "öffentlich") parts.push([-5, "Öffentlicher Träger"]);
+  parts.push(...occasionScore(l)); // Saison, Jubiläum, deine Erfahrungen (anlaesse.js)
   const total = Math.max(0, Math.min(100, parts.reduce((s, [p]) => s + p, 0)));
   return [total, parts.map(([p, why]) => `${why} ${p > 0 ? "+" : ""}${p}`)];
 }
@@ -233,6 +234,7 @@ function pitchPrompt(l) {
     `Ströer-Flächen in der Nähe: ${flaechen}`,
     l.photo ? `Gesehen: eigene Beobachtung (Werbung auf Fahrzeug/Schild)${l.ocr ? ` – Text auf dem Foto: „${l.ocr.replace(/\s+/g, " ").slice(0, 300)}“` : ""}` : "",
     signalText(l) ? `Signale: ${signalText(l)}` : "",
+    occasionText(l) ? `Anlass: ${occasionText(l)}` : "",
     pipeEntry(l)?.contact?.name ? `Ansprechpartner: ${pipeEntry(l).contact.anrede || ""} ${pipeEntry(l).contact.name}`.replace("  ", " ") : "",
     l.ws?.imp ? `Laut Impressum: ${impressumText(l.ws.imp)}` : "",
     l.gz ? `Zentrale der Gruppe laut Impressum: ${l.gz}` : "",
@@ -548,7 +550,7 @@ async function init() {
   $("#backup-save").onclick = saveBackup;
   $("#backup-load").onchange = loadBackup;
   $("#min-score").oninput = () => { $("#min-score-val").textContent = $("#min-score").value; render(); };
-  for (const id of ["#hide-chains", "#need-contact", "#text", "#show-done", "#months", "#topics", "#size-filter", "#only-green", "#hiring", "#group-collapse", "#web-filter", "#grp-filter", "#sitz-filter", "#show-hidden"]) {
+  for (const id of ["#hide-chains", "#need-contact", "#text", "#show-done", "#months", "#topics", "#size-filter", "#only-green", "#hiring", "#group-collapse", "#web-filter", "#grp-filter", "#sitz-filter", "#show-hidden", "#season-only", "#jubi-only"]) {
     $(id).addEventListener("input", () => { state.limit = 200; render(); });
   }
   $("#cats").addEventListener("change", catsChanged);
@@ -585,7 +587,7 @@ async function init() {
     renderCats();
     render();
   };
-  kreisSel.onchange = () => { store("kreis", kreisSel.value); state.focus = null; state.starView = null; loadKreis(); };
+  kreisSel.onchange = () => { store("kreis", kreisSel.value); state.focus = null; state.starView = null; state.similar = null; loadKreis(); };
   $("#radius").value = load("radius", "500");
   $("#radius").onchange = () => { store("radius", $("#radius").value); render(); };
   $("#only-near").oninput = () => { state.limit = 200; render(); };
@@ -776,6 +778,8 @@ function filtered(rows) {
     sitzMatches(l, $("#sitz-filter").value) &&
     ($("#show-hidden").checked || !isHidden(l)) &&
     sfsMatches(l) &&
+    (!$("#season-only").checked || seasonFor(l)) &&
+    (!$("#jubi-only").checked || jubilee(l)) &&
     l.score >= minScore &&
     (!text || `${l.name} ${l.address} ${l.city} ${l.kind}`.toLowerCase().includes(text)));
   const { key, dir } = state.sort;
@@ -806,6 +810,9 @@ function render() {
     $("#summary").innerHTML = all.length
       ? `<b>${rows.length}</b> Leads · ${esc(PIPE_TABS.find(([k]) => k === state.pipeTab)?.[1] || "")}`
       : Object.keys(state.pipeline).length ? "Hier liegt noch nichts." : "Noch keine Leads gemerkt. Setze in der Firmensuche einen Status oder eine Notiz.";
+  } else if (state.tab === "search" && state.similar) {
+    $("#summary").innerHTML = `<span class="star-sum">🔁 Ähnlich wie <b>${esc(state.similar.name)}</b>: ${rows.length} Betriebe der Branche ${esc(catName(state.similar.category))}`
+      + ` in ${esc(kreisName($("#kreis").value))}, sortiert nach Ströer-Flächen in der Nähe</span> · <a href="#" id="similar-exit">zurück</a>`;
   } else if (state.tab === "search" && state.starView) {
     $("#summary").innerHTML = `<span class="star-sum">★ <b>${rows.length}</b> Stern-Betriebe aus allen Kreisen`
       + ` (${state.starView.accs} Salesforce-Accounts mit Stern)</span> · <a href="#" id="star-exit">zurück zur Kreisansicht</a>`;
@@ -817,7 +824,7 @@ function render() {
       : state.kreisData[$("#kreis").value] ? "Keine Betriebe – Branchen oder Zeitraum anpassen." : "";
   }
   if (!rows.length) {
-    $("#results").innerHTML = all.length ? `<div class="empty">Keine Treffer mit diesen Filtern.</div>` : "";
+    $("#results").innerHTML = trendsHtml() + (all.length ? `<div class="empty">Keine Treffer mit diesen Filtern.</div>` : "");
     return updateMap([]);
   }
 
@@ -832,7 +839,7 @@ function render() {
     rowHtml(l, ownIds) + (state.openNear.has(l.id) && l.near?.count ? nearDetailHtml(l, cols.length) : "")
     + (state.openSf.has(l.id) ? sfsDetailHtml(l, cols.length) : "")
     + (l.grp && state.openGroup === l.id ? groupDetailHtml(l, cols.length) : "")).join("");
-  $("#results").innerHTML = `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+  $("#results").innerHTML = trendsHtml() + `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
     ${rows.length > state.limit ? `<div class="more"><button id="more">Weitere ${Math.min(200, rows.length - state.limit)} anzeigen</button></div>` : ""}</div>`;
 
   document.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => {
@@ -883,6 +890,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     l.pt ? `<span class="badge pt">${esc(l.pt)}</span>` : "",
     l.u ? `<span class="badge chain" title="Eintrag aus Overture mit geringer Sicherheit – vor dem Anruf kurz prüfen">unsicher</span>` : "",
     state.tab === "eigene" ? ownSyncBadge(l) : ownIds.has(l.id) ? `<span class="badge foto" title="Du hast diesen Betrieb auch unter „Eigene Leads“ (Foto); Status und Notiz gelten für beide">📷 Eigener Lead</span>` : "",
+    occasionBadges(l),
     groupBadge(l),
     impressumBadge(l),
   ].join("");
@@ -918,6 +926,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     <a class="ib" href="${google}" target="_blank" rel="noopener">🔎 Google</a>
     ${lookupLinks(l)}
     ${l.source_link ? `<a class="ib" href="${esc(l.source_link)}" target="_blank" rel="noopener">Quelle</a>` : ""}
+    ${state.tab === "pipeline" && GOOD_STATUS.has(l.status) && l.category ? `<button class="ib" data-similar="${esc(pipeKey(l))}" title="Betriebe der gleichen Branche im selben Kreis, mit Ströer-Flächen in der Nähe">🔁 Ähnliche zeigen</button>` : ""}
     <span class="sep"></span>
     <button class="ib h" data-hide="${esc(l.id)}" title="${isHidden(l) ? "Wieder einblenden" : l.grp ? "Ganze Gruppe ausblenden" : "Betrieb ausblenden"}">${isHidden(l) ? "↺" : "⊘"} ${hideLabel}</button>
     ${state.tab === "eigene" ? `<button class="ib del" data-del="${esc(l.id)}" title="Eigenen Lead löschen">Löschen</button>` : ""}

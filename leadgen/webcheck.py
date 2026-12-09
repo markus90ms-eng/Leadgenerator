@@ -28,17 +28,18 @@ USER_AGENT = "Mozilla/5.0 (compatible; Leadgenerator-BW/1.0; +https://markus90ms
 ROBOT_NAME = "Leadgenerator-BW"
 MAX_BYTES = 800_000
 RECHECK_DAYS = 90
-VERSION = 4  # 2: mit Impressum-Daten (imp), 3: Anschrift auch über getrennte Seitenelemente,
-#              4: Impressum auch ohne Link (/impressum), passende Firma bei mehreren im Impressum
+VERSION = 5  # 2: mit Impressum-Daten (imp), 3: Anschrift auch über getrennte Seitenelemente,
+#              4: Impressum auch ohne Link (/impressum), passende Firma bei mehreren im Impressum,
+#              5: Gründungsjahr (gj) für Jubiläen
 
 
 def is_current(sig, strict=False):
-    """Muss ein Ergebnis neu geprüft werden? Ohne `strict` (Einzelbetriebe) reicht Version 3 bzw.
-    Version 2 mit erkannter Anschrift; Gruppen werden immer mit der neuesten Version geprüft."""
+    """Ist ein Ergebnis aktuell genug? Ohne `strict` (Einzelbetriebe) reicht Version 5 (mit
+    Gründungsjahr); Gruppen werden immer mit der neuesten Version geprüft."""
     v = (sig or {}).get("v", 1)
     if strict:
         return v >= VERSION
-    return v >= 3 or (v == 2 and bool((sig.get("imp") or {}).get("p")))
+    return v >= 5
 
 # Kurze Kürzel nur in korrekter Schreibweise (sonst Treffer in normalem Text)
 LEGAL_FORMS = [
@@ -241,6 +242,21 @@ def impressum_data(page, domain=""):
     return out if ("p" in out or "f" in out) else {}
 
 
+_FOUNDED = re.compile(r"(?:gegr(?:ündet|\.)|gründungsjahr|established|founded|est\.|seit)\s*(?:im\s+jahr(?:e)?\s+|in\s+|anno\s+|dem\s+jahr\s+)?((?:18|19|20)\d{2})\b", re.I)
+
+
+def founding_year(text, this_year=None):
+    """Gründungsjahr aus "seit 1977", "gegründet 1951", "est. 1990" – das früheste plausible.
+    "gegründet" zählt vor "seit" (seit 2021 kann auch eine neue Filiale sein)."""
+    this_year = this_year or time.gmtime().tm_year
+    found = [(m.group(0).lower().startswith("seit"), int(m.group(1))) for m in _FOUNDED.finditer(text or "")]
+    found = [(seit, y) for seit, y in found if 1800 <= y < this_year]
+    if not found:
+        return 0
+    strong = [y for seit, y in found if not seit]
+    return min(strong) if strong else min(y for _, y in found)
+
+
 def analyze(home, impressum="", career="", domain=""):
     """Signale aus den Seiten (HTML-Text) ableiten."""
     out = {}
@@ -274,6 +290,9 @@ def analyze(home, impressum="", career="", domain=""):
         out["soc"] = 1
     if re.search(r"unsere standorte|unsere filialen|niederlassungen|standorte in", home_text, re.I):
         out["std"] = 1
+    gj = founding_year(home_text + " " + imp_text)
+    if gj:
+        out["gj"] = gj
     return out
 
 
