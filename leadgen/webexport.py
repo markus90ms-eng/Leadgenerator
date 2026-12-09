@@ -356,8 +356,15 @@ def export_overture(boundaries, skip=False):
 
 
 def fetch_previous(base, path):
+    """Stand des letzten Laufs: aus einem Ordner (zwischengespeicherte Seite) oder von der Adresse."""
     if not base:
         return None
+    if os.path.isdir(base):
+        try:
+            with open(os.path.join(base, path), encoding="utf-8") as fh:
+                return json.load(fh)
+        except Exception:
+            return None
     try:
         with urllib.request.urlopen(f"{base.rstrip('/')}/{path}", timeout=60) as resp:
             return json.loads(resp.read().decode("utf-8"))

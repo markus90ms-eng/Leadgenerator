@@ -3,7 +3,8 @@ name: Daten sammeln & Webseite veröffentlichen
 on:
   push:
     branches: [claude/bw-sales-prospect-tool-bys459]
-    paths-ignore: ["probe/**", ".github/workflows/probe.yml"]
+    # Reine Seitenänderungen (web/) liefert web.yml in wenigen Minuten aus
+    paths-ignore: ["probe/**", ".github/workflows/probe.yml", "web/**", ".github/workflows/web.yml", "README.md"]
   schedule:
     - cron: "17 4 * * *"   # täglich früh, nach dem nächtlichen Geofabrik-Update
   workflow_dispatch:
@@ -21,6 +22,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,8 +33,33 @@ jobs:
         run: pip install osmium shapely pyarrow
       - name: Tests
         run: python -m unittest discover -s tests
+      # Stand des letzten Laufs (Website-Check, "neu seit", News) aus dem Zwischenspeicher
+      - name: Letzten Stand laden
+        uses: actions/cache/restore@v4
+        with:
+          path: previous
+          key: site-${{ github.run_id }}
+          restore-keys: site-
       - name: Firmen (OSM + Overture), Neugründungen und News für alle Kreise sammeln
-        run: python -m leadgen.webexport --out site --pbf bw.osm.pbf --previous https://markus90ms-eng.github.io/Leadgenerator
+        run: |
+          PREV=previous
+          [ -f previous/data/meta.json ] || PREV=https://markus90ms-eng.github.io/Leadgenerator
+          python -m leadgen.webexport --out site --pbf bw.osm.pbf --previous "$PREV"
+      - name: Stand für den nächsten Lauf merken
+        run: rm -rf previous && cp -r site previous
+      - uses: actions/cache/save@v4
+        with:
+          path: previous
+          key: site-${{ github.run_id }}
+      # Neue Adresse mit Anmeldung (Cloudflare Pages + Access); läuft, sobald die Schlüssel hinterlegt sind
+      - name: Zu Cloudflare ausliefern
+        if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@3 pages project create leadgenerator-bw --production-branch=main || true
+          npx --yes wrangler@3 pages deploy site --project-name=leadgenerator-bw --branch=main --commit-dirty=true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
