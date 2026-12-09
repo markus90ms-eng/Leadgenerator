@@ -20,6 +20,8 @@ TOPICS = {
     # Früh erkennen, was kommt: Ankündigungen, Bauanträge, Franchise, neue Mieter
     "ansiedlung": '("eröffnet bald" OR "kommt nach" OR "soll eröffnen" OR "Ansiedlung" OR "Spatenstich" OR "Bauantrag" '
                   'OR "Baugenehmigung" OR "Franchise" OR "Fachmarktzentrum" OR "Drive-in" OR "neuer Mieter")',
+    # Wer zieht nach? Leerstand, Geschäftsaufgaben, Nachfolge
+    "leerstand": '("Leerstand" OR "Nachmieter" OR "Nachfolger gesucht" OR "Geschäftsaufgabe" OR "schließt" OR "Ladenfläche")',
 }
 TOPIC_LABELS = {
     "eroeffnung": "Neueröffnung",
@@ -27,6 +29,7 @@ TOPIC_LABELS = {
     "startup": "Start-up",
     "expansion": "Expansion / neuer Standort",
     "ansiedlung": "Kommt bald / Ansiedlung",
+    "leerstand": "Leerstand / Nachmieter",
 }
 
 # Landesweit: Fachpresse (Gastro, Handel, Franchise) und Ankündigungen mit Bezug zu Baden-Württemberg.
@@ -41,6 +44,9 @@ EXPANSION_QUERIES = {
                              'OR "eröffnet erste" OR "neue Filialen" OR "Markteintritt") ' + BW_PLACES,
     "Ansiedlung": '("Ansiedlung" OR "siedelt sich an" OR "Spatenstich" OR "Bauantrag" OR "Baugenehmigung") '
                   '("Wirtschaftsförderung" OR "IHK" OR "Gemeinderat" OR "Gewerbegebiet") ' + BW_PLACES,
+    "Leerstand & Insolvenz": '("Nachmieter" OR "Leerstand" OR "Insolvenz" OR "Geschäftsaufgabe" OR "Filiale schließt") ' + BW_PLACES,
+    "Messen": '("Aussteller" OR "Messe") ("Messe Stuttgart" OR "Messe Karlsruhe" OR "Messe Friedrichshafen" OR "Messe Freiburg" '
+              'OR "Messe Sindelfingen" OR "Messe Ulm" OR "Messe Offenburg")',
     "Neue Mieter": '("Fachmarktzentrum" OR "Einkaufszentrum" OR "Gewerbeimmobilie") ("neuer Mieter" OR "Mieter stehen fest" '
                    'OR "zieht ein" OR "eröffnet") ' + BW_PLACES,
 }

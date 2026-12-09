@@ -3,6 +3,7 @@ name: Daten sammeln & Webseite veröffentlichen
 on:
   push:
     branches: [claude/bw-sales-prospect-tool-bys459]
+    paths-ignore: ["probe/**", ".github/workflows/probe.yml"]
   schedule:
     - cron: "17 4 * * *"   # täglich früh, nach dem nächtlichen Geofabrik-Update
   workflow_dispatch:
