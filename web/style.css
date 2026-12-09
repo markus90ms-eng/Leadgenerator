@@ -312,3 +312,10 @@ details.trends summary { cursor: pointer; font-weight: 600; }
 .exp-box .news-item { border-bottom: 1px solid #ede9fe; }
 .badge.topic.ad { background: #fee2e2; color: #991b1b; font-weight: 700; }
 .occ-line { display: block; margin: 2px 0; }
+
+/* Kollegen (Anmeldung über Cloudflare Access): nur Firmensuche, keine eigenen Daten/Exporte */
+body.kollege #tabs button:not([data-tab=search]), body.kollege #export,
+body.kollege aside section[data-fold=salesforce], body.kollege aside section[data-fold=sicherung],
+body.kollege aside section[data-fold=sync], body.kollege #sfs-stars,
+body.kollege .sfs-dot { display: none !important; }
+.user-mark { position: fixed; right: 10px; bottom: 8px; font-size: 11px; color: var(--muted); opacity: .7; pointer-events: none; z-index: 950; }

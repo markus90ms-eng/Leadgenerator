@@ -57,9 +57,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          OWNER_EMAILS: ${{ secrets.OWNER_EMAILS }}
         run: |
+          # Inhaber-Liste nur für die geschützte Seite (nicht für die offene GitHub-Pages-Adresse)
+          python3 -c 'import json,os; json.dump({"owners": os.environ.get("OWNER_EMAILS", "")}, open("site/config.json", "w"))'
           npx --yes wrangler@3 pages project create stroeer-leads-bw --production-branch=main || true
           npx --yes wrangler@3 pages deploy site --project-name=stroeer-leads-bw --branch=main --commit-dirty=true
+          rm -f site/config.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

@@ -112,7 +112,7 @@ function mailText(l, opt) {
     : `Passende Flächen in ${ort} stelle ich Ihnen gern vor – klassisch als Plakat oder digital.`;
   const partner = `Wir haben den Stadtvertrag mit ${vertragspartner(l.kreis)} und vergeben unsere Werbeflächen derzeit neu. `
     + "Dabei möchten wir gezielt den Klein- und Mittelstand fördern.";
-  const gruss = "Mit freundlichen Grüßen\nMarkus Schultheiß\nStröer AG";
+  const gruss = `Mit freundlichen Grüßen\n${ROLE.name}\nStröer AG`;
   const [t1, t2] = nextWeekdays();
   if (opt.vorlage === "termin") {
     const datum = opt.datum ? new Date(opt.datum + "T12:00").toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }) : "[Datum]";

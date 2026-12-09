@@ -204,7 +204,7 @@ function fitNearBoxes() {
 window.addEventListener("resize", fitNearBoxes);
 
 // ---------- Telefonpitch mit Claude --------------------------------------
-const PITCH_LEITFADEN = (vertragspartner) => `„Guten Tag Frau/Herr …, mein Name ist Markus Schultheiß, ich rufe an im Namen der Ströer AG. ` +
+const PITCH_LEITFADEN = (vertragspartner) => `„Guten Tag Frau/Herr …, mein Name ist ${ROLE.name}, ich rufe an im Namen der Ströer AG. ` +
   `Wir haben den Stadtvertrag mit ${vertragspartner}. Sie kennen doch bestimmt die großen Plakatflächen an den Straßen ` +
   `oder auch an den Bushaltestellen. Diese sind von uns. Wir sind in Mitverantwortung gezogen worden, dass wir nicht nur ` +
   `die großen Konzerne bevorzugen, sondern auch den Klein- und Mittelstand fördern. Darum vergeben wir die Plätze neu ` +
@@ -244,7 +244,7 @@ function pitchPrompt(l) {
     l.grp ? `Gruppe: gehört zu „${l.gn || l.grp}“ mit ${l.st} Standorten in ${l.go} Orten (gleiche Website) – Werbung wird vermutlich zentral entschieden, der Pitch sollte die Gruppe ansprechen` : "",
     l.new_reason ? `Besonderheit: ${l.new_reason}${l.start_date ? " (" + fmtDate(l.start_date) + ")" : ""}` : "",
   ].filter(Boolean).join("\n");
-  return `Du bist mein Vertriebsassistent. Ich bin Markus Schultheiß, Ströer AG, und rufe gleich bei folgendem Unternehmen an:
+  return `Du bist mein Vertriebsassistent. Ich bin ${ROLE.name}, Ströer AG, und rufe gleich bei folgendem Unternehmen an:
 
 ${facts}
 
@@ -522,6 +522,7 @@ async function init() {
   initEigene();
   initMail();
   initFolds();
+  await detectRole(); // Kollege (nur Firmensuche) oder Inhaber – rollen.js
   try {
     state.meta = await getJson("data/meta.json");
   } catch (err) {
@@ -675,6 +676,7 @@ async function loadUnsure(ags) {
 const selectedTopics = () => [...document.querySelectorAll("#topics input:checked")].map((i) => i.value);
 
 function switchTab(tab) {
+  if (isColleague()) tab = "search"; // Kollegen sehen nur die Firmensuche
   state.tab = tab;
   document.body.dataset.tab = tab;
   state.focus = null;
