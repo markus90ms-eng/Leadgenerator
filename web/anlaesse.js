@@ -99,8 +99,10 @@ function occasionScore(l) {
 
 function occasionBadges(l) {
   const s = seasonFor(l), j = jubilee(l);
-  return (s ? `<span class="badge season${s.urgent ? " urgent" : ""}" title="Plakate brauchen Vorlauf – jetzt für die Saison ansprechen">🌱 ${esc(seasonText(s))}</span>` : "")
-    + (j ? `<span class="badge jubi" title="Gründungsjahr ${l.ws.gj} laut Website">🎉 ${j.n} Jahre (${j.year})</span>` : "");
+  if (!s && !j) return "";
+  // Eigene Zeile direkt unter "Neu im Scan"
+  return '<div class="occ-line">' + (s ? `<span class="badge season${s.urgent ? " urgent" : ""}" title="Plakate brauchen Vorlauf – jetzt für die Saison ansprechen">🌱 ${esc(seasonText(s))}</span>` : "")
+    + (j ? `<span class="badge jubi" title="Gründungsjahr ${l.ws.gj} laut Website">🎉 ${j.n} Jahre (${j.year})</span>` : "") + "</div>";
 }
 
 // Für den Pitch an Claude

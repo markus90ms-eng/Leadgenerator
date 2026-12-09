@@ -887,6 +887,7 @@ function ownSyncBadge(l) {
 function rowHtml(l, ownIds = ownMatchIds()) {
   const badges = [
     l.new_reason ? `<span class="badge ${l.new_reason === "Neu im Scan" ? "fresh" : "new"}">${esc(l.new_reason)}${l.start_date ? " " + fmtDate(l.start_date) : l.new_reason === "Neu im Scan" ? " " + fmtDate(l.first_seen) : ""}</span>` : "",
+    occasionBadges(l), // eigene Zeile direkt unter "Neu im Scan"
     l.photo ? `<span class="badge foto">Eigenes Foto${l.created ? " " + fmtDate(l.created) : ""}</span>` : "",
     l.chain ? `<span class="badge chain">Kette${l.brand ? ": " + esc(l.brand) : ""}</span>` : "",
     l.verbund ? `<span class="badge pt" title="Marke eines Händlerverbunds – die Märkte werden oft von selbstständigen Kaufleuten geführt, die selbst über Werbung entscheiden">Verbund: oft selbstständig</span>` : "",
@@ -894,7 +895,6 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     l.pt ? `<span class="badge pt">${esc(l.pt)}</span>` : "",
     l.u ? `<span class="badge chain" title="Eintrag aus Overture mit geringer Sicherheit – vor dem Anruf kurz prüfen">unsicher</span>` : "",
     state.tab === "eigene" ? ownSyncBadge(l) : ownIds.has(l.id) ? `<span class="badge foto" title="Du hast diesen Betrieb auch unter „Eigene Leads“ (Foto); Status und Notiz gelten für beide">📷 Eigener Lead</span>` : "",
-    occasionBadges(l),
     groupBadge(l),
     impressumBadge(l),
   ].join("");
