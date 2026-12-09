@@ -27,11 +27,13 @@ WERBUNG = re.compile(r"werbeanlage|fremdwerbung|außenwerbung|aussenwerbung|plak
 # Ansiedlung, Bauvorhaben, Handel, Gastronomie – Hinweise auf neue Betriebe
 ANSIEDLUNG = re.compile(
     r"bebauungsplan|bauvorhaben|bauantrag|bauvoranfrage|ansiedlung|einzelhandel|fachmarkt|nahversorg|supermarkt|"
-    r"discounter|lebensmittelmarkt|gewerbe|gastronomie|restaurant|hotel|tankstelle|drive|kino|fitness|ärztehaus|"
-    r"aerztehaus|pflegeheim|nutzungsänderung|vorhabenbezogen|investor|neubau|einkaufszentrum|innenstadt|leerstand", re.I)
+    r"discounter|lebensmittelmarkt|gastronomie|restaurant|hotel|tankstelle|drive|kino|fitness|ärztehaus|"
+    r"aerztehaus|pflegeheim|nutzungsänderung|vorhabenbezogen|investor|einkaufszentrum|leerstand|gewerbegebiet|"
+    r"gewerbeansiedlung|quartier", re.I)
 # Kein Hinweis auf Betriebe (Verwaltungsalltag)
 SKIP = re.compile(r"haushalt|jahresabschluss|wirtschaftsplan|niederschrift|bekanntgabe|anfrage der|antrag der fraktion|"
-                  r"wahl|entsendung|gebührensatzung|friedhof|jagd|sitzungstermine", re.I)
+                  r"wahl|entsendung|gebühr|friedhof|jagd|sitzungstermine|grundsteuer|reinigung|schneeräum|brücke|"
+                  r"schule|schul|sporthalle|feuerwehr|kanal|straßenbau|erdwärme|vergabeverfahren|kindertages|kita", re.I)
 
 
 def _get(url, timeout=30):

@@ -310,3 +310,4 @@ details.trends summary { cursor: pointer; font-weight: 600; }
 .exp-item { font-size: 13px; margin: 3px 0; }
 .exp-box { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
 .exp-box .news-item { border-bottom: 1px solid #ede9fe; }
+.badge.topic.ad { background: #fee2e2; color: #991b1b; font-weight: 700; }

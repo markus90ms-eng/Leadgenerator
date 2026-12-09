@@ -270,7 +270,7 @@ function expansionNewsHtml(ags) {
     items.some((n) => n.kreise?.includes(ags)) ? "mit Bezug zu deinem Kreis zuerst" : "landesweit"}</span>
     ${[...items].sort((a, b) => (b.kreise?.includes(ags) ? 1 : 0) - (a.kreise?.includes(ags) ? 1 : 0)).slice(0, 40).map((n) => `
       <div class="news-item"><div><a class="title" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
-        <div class="meta"><span class="badge topic">${esc(n.topic)}</span>${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}
+        <div class="meta"><span class="badge topic${/^Werbeanlagen/.test(n.topic) ? " ad" : ""}">${esc(n.topic)}</span>${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}
         ${esc(n.ort || "Baden-Württemberg")} · ${esc(n.source)} · ${fmtDate(n.published)}</div></div></div>`).join("")}</div>`;
 }
 
