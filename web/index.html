@@ -83,6 +83,15 @@
       <label for="kreis">Stadt-/Landkreis</label>
       <select id="kreis"></select>
       <div class="stand" id="stand"></div>
+      <label class="check only-new" title="Neugründungen und neue Filialen aus allen Kreisen – damit nichts übersehen wird, nur weil es in einer anderen Stadt eröffnet"><input type="checkbox" id="new-bw" checked> ganz Baden-Württemberg zeigen (nicht nur diesen Kreis)</label>
+      <div class="only-search multi-box">
+        <a href="#" id="multi-toggle">▸ Mehrere Kreise / alle Kreise wählen</a>
+        <div id="multi-panel" hidden>
+          <p class="small">Mehrere Kreise auf einmal – nur zusammen mit höchstens 20 angehakten Unterbranchen.</p>
+          <span class="links"><a href="#" id="multi-all">alle</a> · <a href="#" id="multi-none">keine (nur ein Kreis)</a></span>
+          <div id="multi-list" class="checklist"></div>
+        </div>
+      </div>
     </section>
 
     <section class="only-search only-new" data-fold="branchen">
@@ -295,6 +304,7 @@
 <script src="signale.js"></script>
 <script src="eigene.js"></script>
 <script src="anlaesse.js"></script>
+<script src="gebiet.js"></script>
 <script src="app.js"></script>
 <script src="sfscan.js"></script>
 <script src="sync.js"></script>

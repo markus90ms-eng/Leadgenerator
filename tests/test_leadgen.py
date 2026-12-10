@@ -410,6 +410,26 @@ class WebExportTest(unittest.TestCase):
         self.assertEqual(items[0]["kreise"], ["08115"])
         self.assertIn("Sindelfingen", items[0]["ort"])
 
+    def test_new_in_bw_across_kreise(self):
+        from leadgen.webexport import build_new_bw
+        rows = [
+            ("08115", [{"id": "osm:1", "name": "Taco Bell", "brand": "Taco Bell", "chain": 1, "first_seen": "2026-11-20"},
+                       {"id": "osm:2", "name": "Alt", "first_seen": ""},
+                       {"id": "ov:3", "name": "Unsicher", "u": 1, "first_seen": "2026-11-20"}]),
+            ("08111", [{"id": "osm:4", "name": "Startup GmbH", "start_date": "2026-10-01"},
+                       {"id": "osm:5", "name": "McDonald's", "brand": "McDonald's", "chain": 1, "first_seen": "2026-11-01"},
+                       {"id": "osm:6", "name": "McDonald's", "brand": "McDonald's", "chain": 1},
+                       {"id": "osm:7", "name": "Uralt", "start_date": "2001-01-01"}]),
+        ]
+        neu = build_new_bw(rows, "2026-12-10")
+        ids = [r["id"] for r in neu["items"]]
+        self.assertEqual(ids, ["osm:1", "osm:5", "osm:4"])  # neueste zuerst, ohne Bestand und unsichere
+        by = {r["id"]: r for r in neu["items"]}
+        self.assertEqual(by["osm:1"]["kreis"], "08115")
+        self.assertEqual(by["osm:1"].get("nb"), 1)   # einziger Standort in BW -> neu nach BW gekommen
+        self.assertIsNone(by["osm:5"].get("nb"))     # McDonald's gab es schon
+        self.assertIsNone(by["osm:4"].get("nb"))     # keine Marke
+
     def test_build_operators_across_brands(self):
         from leadgen.webexport import build_operators
         imp = {"f": "Schaal Gastro GmbH", "p": "71384", "o": "Weinstadt"}

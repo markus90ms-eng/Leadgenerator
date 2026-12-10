@@ -400,6 +400,45 @@ def carry_first_seen(leads, previous, today):
     return baseline
 
 
+def new_since(row, since):
+    """Datum, ab dem ein Betrieb als neu gilt (wie newReason auf der Seite), sonst ''."""
+    if (row.get("start_date") or "") >= since:
+        return row["start_date"]
+    if row.get("osm_version") == 1 and (row.get("osm_timestamp") or "") >= since:
+        return row["osm_timestamp"]
+    if (row.get("first_seen") or "") >= since:
+        return row["first_seen"]
+    return ""
+
+
+def build_new_bw(all_rows, today, months=24, limit=30000):
+    """Neugründungen und neue Filialen aus ganz BW in einer Liste (unabhängig vom gewählten Kreis).
+
+    nb = 1: Marke/Kette, deren Standorte in BW alle neu sind – kommt gerade erst nach Baden-Württemberg."""
+    since = (date.fromisoformat(today) - timedelta(days=months * 31)).isoformat()
+    total, fresh, items = Counter(), Counter(), []
+    for ags, rows in all_rows:
+        for row in rows:
+            if row.get("u") or not row.get("id"):
+                continue
+            key = (row.get("brand") or (row.get("grp") if row.get("chain") else "") or "").strip().lower()
+            if key:
+                total[key] += 1
+            seen = new_since(row, since)
+            if not seen:
+                continue
+            if key:
+                fresh[key] += 1
+            items.append((seen, key, {**row, "kreis": ags}))
+    items.sort(key=lambda x: x[0], reverse=True)
+    out = []
+    for _, key, row in items[:limit]:
+        if key and total[key] == fresh[key]:
+            row["nb"] = 1
+        out.append(row)
+    return {"updated": today, "since": since, "items": out}
+
+
 def keep_previous(ags, out, previous):
     """Kreis ohne neue Daten: Stand vom letzten Lauf weiterverwenden."""
     if not previous:
@@ -547,6 +586,11 @@ def main(argv=None):
         status[ags]["stroeer"] = write_stroeer(ags, args.out, args.previous, today, stroeer_by_kreis)
         print(f"{kreis['name']}: {status[ags]['count']} Betriebe, {status[ags]['news']} Meldungen, "
               f"{status[ags]['stroeer']} Ströer-Flächen", flush=True)
+
+    # Neu in ganz BW: alle Neugründungen und neuen Filialen in einer Datei
+    neu = build_new_bw(all_rows, today)
+    write(args.out, "data/neu.json", neu)
+    print(f"Neu in BW: {len(neu['items'])} Betriebe, {sum(1 for r in neu['items'] if r.get('nb'))} neu nach BW gekommene Marken-Standorte", flush=True)
 
     # Landesweite Expansions-/Ansiedlungsmeldungen (Fachpresse, Franchise, Gemeinderat, neue Mieter)
     expansion = news.search_expansion(days=90)

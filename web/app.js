@@ -543,6 +543,7 @@ async function init() {
   if (!kreisSel.value) kreisSel.value = "08111"; // gemerkter Kreis gehört nicht mehr zum Gebiet
 
   renderCats(true);
+  initArea(); // mehrere Kreise, Neu in ganz BW – gebiet.js
   $("#topics").innerHTML = Object.values(state.meta.topics).map((name) =>
     `<label><input type="checkbox" value="${esc(name)}" checked> ${esc(name)}</label>`).join("");
 
@@ -624,7 +625,8 @@ function renderCats(initial = false) {
   if (!chosen || chosen.some((id) => !valid.has(id))) chosen = defaultCats(); // alte Branchen-Einteilung
   chosen = new Set(chosen);
   const counts = {};
-  const data = state.kreisData[$("#kreis").value];
+  const area = areaLeads();
+  const data = area ? { leads: area } : state.kreisData[$("#kreis").value];
   for (const l of [...(data?.leads || []), ...(showUnsure() ? data?.unsure || [] : [])]) counts[l.category] = (counts[l.category] || 0) + 1;
   const open = new Set(load("openGroups", []));
   const groups = state.meta.groups || [{ id: "", name: "Alle Branchen" }];
@@ -676,7 +678,7 @@ async function loadUnsure(ags) {
 const selectedTopics = () => [...document.querySelectorAll("#topics input:checked")].map((i) => i.value);
 
 function switchTab(tab) {
-  if (isColleague()) tab = "search"; // Kollegen sehen nur die Firmensuche
+  if (isColleague() && tab !== "new") tab = "search"; // Kollegen: Firmensuche und Neugründungen
   state.tab = tab;
   document.body.dataset.tab = tab;
   state.focus = null;
@@ -691,6 +693,7 @@ function switchTab(tab) {
   if (tab === "sfonly" && $("#map")) $("#map").hidden = true;
   $("#pipe-tabs").hidden = tab !== "pipeline";
   renderQueue();
+  if (state.meta?.categories && $("#cats").children.length) renderCats(); // Zähler je Ansicht
   render();
   if (tab === "eigene" && document.body.classList.contains("app")) render(); // App: Abgleich mit der Firmensuche macht der PC
   else if (tab === "eigene") {
@@ -703,7 +706,7 @@ async function loadKreis() {
   const info = state.meta.status?.[ags];
   $("#stand").textContent = info?.updated ? `Datenstand: ${fmtDate(info.updated)} · ${info.count} Betriebe`
     + (info.unsure ? ` (+ ${info.unsure} unsichere)` : "") : "";
-  if (state.kreisData[ags]) {
+  if (state.kreisData[ags] && state.newsData[ags]) {
     if (showUnsure()) await loadUnsure(ags);
     renderMediaFilter(); renderCats(); return render();
   }
@@ -751,6 +754,8 @@ function currentRows() {
     const cats = new Set(selectedCats());
     return state.starView.rows.filter((l) => cats.has(l.category)).map((l) => enrich(l, monthsAgo(12)));
   }
+  const area = areaRows(); // mehrere Kreise oder ganz BW – gebiet.js
+  if (area) return area;
   const data = state.kreisData[$("#kreis").value];
   if (!data) return [];
   const since = monthsAgo(state.tab === "new" ? +$("#months").value : 12);
@@ -771,7 +776,7 @@ function filtered(rows) {
   // Leads mit Status liegen in "Meine Pipeline" und verschwinden aus den Suchlisten
   const listTab = state.tab === "search" || state.tab === "new";
   const out = rows.filter((l) =>
-    (pipe || !$("#hide-chains").checked || !l.chain) &&
+    (pipe || !$("#hide-chains").checked || !l.chain || l.nb) &&
     (pipe || !$("#need-contact").checked || l.phone || l.email || l.website) &&
     (!listTab || l.status === "neu" || $("#show-done").checked) &&
     (!$("#only-near").checked || l.near_count > 0) &&
@@ -821,6 +826,8 @@ function render() {
   } else if (state.tab === "search" && state.starView) {
     $("#summary").innerHTML = `<span class="star-sum">★ <b>${rows.length}</b> Stern-Betriebe aus allen Kreisen`
       + ` (${state.starView.accs} Salesforce-Accounts mit Stern)</span> · <a href="#" id="star-exit">zurück zur Kreisansicht</a>`;
+  } else if (multiView() || newBwView()) {
+    $("#summary").innerHTML = areaSummary(all, rows);
   } else {
     $("#summary").innerHTML = all.length
       ? `<b>${rows.length}</b> von ${all.length} Betrieben` + (neu ? ` · <b>${neu}</b> neu am Markt` : "")
@@ -829,7 +836,7 @@ function render() {
       : state.kreisData[$("#kreis").value] ? "Keine Betriebe – Branchen oder Zeitraum anpassen." : "";
   }
   if (!rows.length) {
-    $("#results").innerHTML = trendsHtml() + (all.length ? `<div class="empty">Keine Treffer mit diesen Filtern.</div>` : "");
+    $("#results").innerHTML = trendsHtml() + newBwHead() + (all.length ? `<div class="empty">Keine Treffer mit diesen Filtern.</div>` : "");
     return updateMap([]);
   }
 
@@ -844,7 +851,7 @@ function render() {
     rowHtml(l, ownIds) + (state.openNear.has(l.id) && l.near?.count ? nearDetailHtml(l, cols.length) : "")
     + (state.openSf.has(l.id) ? sfsDetailHtml(l, cols.length) : "")
     + (l.grp && state.openGroup === l.id ? groupDetailHtml(l, cols.length) : "")).join("");
-  $("#results").innerHTML = trendsHtml() + `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+  $("#results").innerHTML = trendsHtml() + newBwHead() + `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
     ${rows.length > state.limit ? `<div class="more"><button id="more">Weitere ${Math.min(200, rows.length - state.limit)} anzeigen</button></div>` : ""}</div>`;
 
   document.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => {
@@ -891,6 +898,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     l.new_reason ? `<span class="badge ${l.new_reason === "Neu im Scan" ? "fresh" : "new"}">${esc(l.new_reason)}${l.start_date ? " " + fmtDate(l.start_date) : l.new_reason === "Neu im Scan" ? " " + fmtDate(l.first_seen) : ""}</span>` : "",
     occasionBadges(l), // eigene Zeile direkt unter "Neu im Scan"
     l.photo ? `<span class="badge foto">Eigenes Foto${l.created ? " " + fmtDate(l.created) : ""}</span>` : "",
+    l.nb ? `<span class="badge newbw" title="Laut Scan der erste und einzige Standort dieser Marke in Baden-Württemberg – kommt gerade neu ins Land">🆕 neu in BW</span>` : "",
     l.chain ? `<span class="badge chain">Kette${l.brand ? ": " + esc(l.brand) : ""}</span>` : "",
     l.verbund ? `<span class="badge pt" title="Marke eines Händlerverbunds – die Märkte werden oft von selbstständigen Kaufleuten geführt, die selbst über Werbung entscheiden">Verbund: oft selbstständig</span>` : "",
     l.franchise ? `<span class="badge franchise" title="Marke wird von regionalen Franchise-Partnern betrieben – der Partner entscheidet über lokale Werbung mit">Franchise: regionaler Partner${l.brand ? " · " + esc(l.brand) : ""}</span>` : "",
@@ -914,7 +922,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
   return `<tr class="row-main">
     <td>${scoreAmpelHtml(l)}${sfsDot(l)}</td>
     <td class="name">${l.photo ? `<img class="thumb" src="${l.photo}" alt="">` : ""}${esc(l.name)}<div class="sub">${esc(l.kind)}</div>${badges}</td>
-    <td>${esc(catName(l.category))}${state.tab === "pipeline" || state.tab === "eigene" || (state.tab === "search" && state.starView) ? `<div class="sub">${esc(kreisName(l.kreis))}</div>` : ""}</td>
+    <td>${esc(catName(l.category))}${state.tab === "pipeline" || state.tab === "eigene" || (state.tab === "search" && state.starView) || multiView() || newBwView() ? `<div class="sub">${esc(kreisName(l.kreis))}</div>` : ""}</td>
     <td>${esc(l.address) || `<span class="sub">–</span>`}</td>
     <td class="contact">${contact}</td>
     <td class="status-note"><select data-id="${esc(l.id)}" aria-label="Status">${statusOpts}</select>

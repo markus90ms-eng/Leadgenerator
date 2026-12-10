@@ -116,7 +116,7 @@ function occasionText(l) {
 function trendsHtml() {
   ensureExtraData();
   const data = state.kreisData[$("#kreis").value];
-  if (!data || state.tab !== "search" || state.starView || state.similar) return "";
+  if (!data || state.tab !== "search" || state.starView || state.similar || multiView()) return "";
   const since = monthsAgo(3);
   const per = {};
   for (const l of data.leads) {
