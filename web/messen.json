@@ -9,11 +9,75 @@
     "exhibitors": "https://www.messe-stuttgart.de/cmt/ausstellung/unternehmen-produkte/ausstellerverzeichnis/"
   },
   {
+    "name": "Fahrrad- & WanderReisen",
+    "city": "Stuttgart",
+    "topic": "Radreisen und Wandern",
+    "start": "2027-01-16",
+    "end": "2027-01-18",
+    "url": "https://www.messe-stuttgart.de/fahrrad"
+  },
+  {
+    "name": "GesundReisen",
+    "city": "Stuttgart",
+    "topic": "Gesundheitsreisen",
+    "start": "2027-01-21",
+    "end": "2027-01-24",
+    "url": "https://www.messe-stuttgart.de/gesundreisen/"
+  },
+  {
+    "name": "Golftage Stuttgart",
+    "city": "Stuttgart",
+    "topic": "Golf und Ausstattung",
+    "start": "2027-01-21",
+    "end": "2027-01-24",
+    "url": "https://www.golftage-stuttgart.com/"
+  },
+  {
+    "name": "Kreuzfahrt- & SchiffsReisen",
+    "city": "Stuttgart",
+    "topic": "Kreuzfahrten und Schiffsreisen",
+    "start": "2027-01-21",
+    "end": "2027-01-24",
+    "url": "https://www.messe-stuttgart.de/kreuzfahrt/"
+  },
+  {
+    "name": "Selbstausbau",
+    "city": "Stuttgart",
+    "topic": "Camper-Selbstausbau",
+    "start": "2027-01-21",
+    "end": "2027-01-24",
+    "url": "https://www.messe-stuttgart.de/selbstausbau"
+  },
+  {
+    "name": "medizin",
+    "city": "Stuttgart",
+    "topic": "Medizin und Praxisbedarf",
+    "start": "2027-01-29",
+    "end": "2027-01-31",
+    "url": "https://www.messe-stuttgart.de/medizin/"
+  },
+  {
     "name": "MOTORRADWELT BODENSEE",
     "city": "Friedrichshafen",
     "topic": "Motorrad und Zubehör",
     "start": "2027-01-29",
     "end": "2027-01-31",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "therapro",
+    "city": "Stuttgart",
+    "topic": "Therapie und Rehabilitation",
+    "start": "2027-01-29",
+    "end": "2027-01-31",
+    "url": "https://www.messe-stuttgart.de/therapro"
+  },
+  {
+    "name": "profi.table",
+    "city": "Friedrichshafen",
+    "topic": "Gastronomie und Hotellerie",
+    "start": "2027-02-15",
+    "end": "2027-02-16",
     "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
   },
   {
@@ -34,6 +98,15 @@
     "exhibitors": "https://ausstellerverzeichnis.art-karlsruhe.de/vis/v1/de/search?oid=95&lang=1&_query=&f_type=profile"
   },
   {
+    "name": "Jobs for Future Mannheim",
+    "city": "Mannheim",
+    "topic": "Azubi- und Jobmesse · Ausbildung, Studium und Beruf",
+    "start": "2027-02-18",
+    "end": "2027-02-20",
+    "url": "https://www.jobsforfuture-mannheim.de/home",
+    "career": true
+  },
+  {
     "name": "BodenseeKreativ Messe",
     "city": "Friedrichshafen",
     "topic": "Kreativbedarf und Handarbeit",
@@ -50,12 +123,60 @@
     "url": "https://www.getec-freiburg.de/"
   },
   {
+    "name": "Stuttgarter Buchmesse",
+    "city": "Stuttgart",
+    "topic": "Bücher und Verlage",
+    "start": "2027-02-27",
+    "end": "2027-02-27",
+    "url": "https://www.stuttgarter-buchmesse.de/"
+  },
+  {
     "name": "all about automation",
     "city": "Friedrichshafen",
     "topic": "Industrieautomation",
     "start": "2027-03-02",
     "end": "2027-03-03",
     "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "eltefa",
+    "city": "Stuttgart",
+    "topic": "Elektro- und Gebäudetechnik",
+    "start": "2027-03-02",
+    "end": "2027-03-04",
+    "url": "https://www.messe-stuttgart.de/eltefa"
+  },
+  {
+    "name": "Volta-X",
+    "city": "Stuttgart",
+    "topic": "Energie und Speichertechnik",
+    "start": "2027-03-02",
+    "end": "2027-03-04",
+    "url": "https://www.messe-stuttgart.de/volta-x/"
+  },
+  {
+    "name": "hy-fcell",
+    "city": "Stuttgart",
+    "topic": "Wasserstoff und Brennstoffzellen",
+    "start": "2027-03-03",
+    "end": "2027-03-04",
+    "url": "https://www.messe-stuttgart.de/hy-fcell/"
+  },
+  {
+    "name": "TecStyle Visions",
+    "city": "Stuttgart",
+    "topic": "Textilveredelung",
+    "start": "2027-03-03",
+    "end": "2027-03-05",
+    "url": "https://www.messe-stuttgart.de/tecstyle-visions/"
+  },
+  {
+    "name": "wetec",
+    "city": "Stuttgart",
+    "topic": "Werbetechnik, Digitaldruck und Lichtwerbung",
+    "start": "2027-03-03",
+    "end": "2027-03-05",
+    "url": "https://www.messe-stuttgart.de/wetec/"
   },
   {
     "name": "AQUA-FISCH",
@@ -66,12 +187,46 @@
     "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
   },
   {
+    "name": "BAUEN WOHNEN Garten & Genuss",
+    "city": "Offenburg",
+    "topic": "Bauen, Einrichten und Garten",
+    "start": "2027-03-06",
+    "end": "2027-03-07",
+    "url": "https://www.messe-offenburg.de/de/presse/bauen-wohnen-garten-genuss-2027-bringt-frische-ideen-fuer-den-fruehling-nach-offenburg"
+  },
+  {
+    "name": "Jobs for Future Villingen-Schwenningen",
+    "city": "Villingen-Schwenningen",
+    "topic": "Azubi- und Jobmesse · Ausbildung, Studium und Beruf",
+    "start": "2027-03-11",
+    "end": "2027-03-13",
+    "url": "https://www.jobsforfuture-vs.de/home",
+    "career": true
+  },
+  {
+    "name": "Einstieg Freiburg",
+    "city": "Freiburg im Breisgau",
+    "topic": "Azubi- und Jobmesse · Ausbildung, Studium und Beruf",
+    "start": "2027-03-13",
+    "end": "2027-03-13",
+    "url": "https://www.einstieg.com/messen/freiburg.html",
+    "career": true
+  },
+  {
     "name": "LogiMAT",
     "city": "Stuttgart",
     "topic": "Intralogistik und Materialfluss",
     "start": "2027-03-16",
     "end": "2027-03-18",
     "url": "https://www.logimat-messe.de/de"
+  },
+  {
+    "name": "GARTEN & AMBIENTE Bodensee",
+    "city": "Friedrichshafen",
+    "topic": "Garten und Wohnen",
+    "start": "2027-03-17",
+    "end": "2027-03-21",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
   },
   {
     "name": "IBO",
@@ -82,12 +237,116 @@
     "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
   },
   {
+    "name": "Neues BauEn",
+    "city": "Friedrichshafen",
+    "topic": "Bauen, Sanieren und Energie",
+    "start": "2027-03-17",
+    "end": "2027-03-21",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "URLAUB FREIZEIT REISEN",
+    "city": "Friedrichshafen",
+    "topic": "Tourismus und Freizeit",
+    "start": "2027-03-17",
+    "end": "2027-03-21",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "Fastener Fair",
+    "city": "Stuttgart",
+    "topic": "Verbindungs- und Befestigungstechnik",
+    "start": "2027-04-06",
+    "end": "2027-04-08",
+    "url": "https://www.fastenerfairglobal.com/de-de.html#/"
+  },
+  {
+    "name": "Invest",
+    "city": "Stuttgart",
+    "topic": "Geldanlage",
+    "start": "2027-04-09",
+    "end": "2027-04-10",
+    "url": "https://www.messe-stuttgart.de/invest/"
+  },
+  {
     "name": "AERO Friedrichshafen",
     "city": "Friedrichshafen",
     "topic": "Allgemeine Luftfahrt",
     "start": "2027-04-14",
     "end": "2027-04-17",
     "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "BBQ Days",
+    "city": "Stuttgart",
+    "topic": "Grillen und Outdoor-Küche",
+    "start": "2027-04-15",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/bbq-days/"
+  },
+  {
+    "name": "GARTEN",
+    "city": "Stuttgart",
+    "topic": "Garten und Pflanzen",
+    "start": "2027-04-15",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/garten/"
+  },
+  {
+    "name": "GOOD CHOICE",
+    "city": "Stuttgart",
+    "topic": "Nachhaltiger Konsum",
+    "start": "2027-04-15",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/goodchoice/"
+  },
+  {
+    "name": "KREATIV Frühjahr",
+    "city": "Stuttgart",
+    "topic": "Basteln und Handarbeit",
+    "start": "2027-04-15",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/kreativ"
+  },
+  {
+    "name": "Markt des guten Geschmacks",
+    "city": "Stuttgart",
+    "topic": "Lebensmittel und Slow Food",
+    "start": "2027-04-15",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/marktdesgutengeschmacks/"
+  },
+  {
+    "name": "Stuttgarter Frühjahrsmessen",
+    "city": "Stuttgart",
+    "topic": "Genuss, Garten und nachhaltiges Wohnen",
+    "start": "2027-04-15",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/fruehjahrsmessen/"
+  },
+  {
+    "name": "Zukunft Haus",
+    "city": "Stuttgart",
+    "topic": "Bauen und Sanieren",
+    "start": "2027-04-15",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/zukunfthaus/"
+  },
+  {
+    "name": "Babini",
+    "city": "Stuttgart",
+    "topic": "Babybedarf und Familie",
+    "start": "2027-04-16",
+    "end": "2027-04-18",
+    "url": "https://babini.family/"
+  },
+  {
+    "name": "WellCon",
+    "city": "Stuttgart",
+    "topic": "Gesundheit und Wohlbefinden",
+    "start": "2027-04-16",
+    "end": "2027-04-18",
+    "url": "https://www.messe-stuttgart.de/wellcon/tickets-oeffnungszeiten/"
   },
   {
     "name": "FORST live",
@@ -106,6 +365,23 @@
     "url": "https://www.maimarkt.de/"
   },
   {
+    "name": "EMV",
+    "city": "Stuttgart",
+    "topic": "Elektromagnetische Verträglichkeit",
+    "start": "2027-04-27",
+    "end": "2027-04-29",
+    "url": "https://emv.mesago.com/koeln/de.html"
+  },
+  {
+    "name": "vocatium Aalen",
+    "city": "Aalen",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-04-27",
+    "end": "2027-04-28",
+    "url": "https://www.vocatium.de/messen/info/vocatium-aalen",
+    "career": true
+  },
+  {
     "name": "RETRO CLASSICS",
     "city": "Stuttgart",
     "topic": "Oldtimer und Fahrkultur",
@@ -120,6 +396,48 @@
     "start": "2027-05-06",
     "end": "2027-05-09",
     "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "Control",
+    "city": "Stuttgart",
+    "topic": "Qualitätssicherung",
+    "start": "2027-05-11",
+    "end": "2027-05-14",
+    "url": "https://www.control-messe.de"
+  },
+  {
+    "name": "Moulding Expo",
+    "city": "Stuttgart",
+    "topic": "Werkzeug-, Modell- und Formenbau",
+    "start": "2027-05-11",
+    "end": "2027-05-12",
+    "url": "https://www.messe-stuttgart.de/moulding-expo/"
+  },
+  {
+    "name": "XR EXPO",
+    "city": "Stuttgart",
+    "topic": "Extended Reality",
+    "start": "2027-05-11",
+    "end": "2027-05-12",
+    "url": "https://www.xrexpo.com"
+  },
+  {
+    "name": "Zukunft Personal Süd",
+    "city": "Stuttgart",
+    "topic": "Personalmanagement und Recruiting",
+    "start": "2027-05-11",
+    "end": "2027-05-12",
+    "url": "https://www.zukunft-personal.com/de/zp-sued/",
+    "career": true
+  },
+  {
+    "name": "vocatium Freiburg",
+    "city": "Freiburg im Breisgau",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-05-12",
+    "end": "2027-05-13",
+    "url": "https://www.vocatium.de/messen/info/vocatium-freiburg",
+    "career": true
   },
   {
     "name": "REHAB Karlsruhe",
@@ -147,11 +465,283 @@
     "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
   },
   {
+    "name": "vocatium Karlsruhe",
+    "city": "Karlsruhe",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-06-09",
+    "end": "2027-06-10",
+    "url": "https://www.vocatium.de/messen/info/vocatium-karlsruhe",
+    "career": true
+  },
+  {
+    "name": "SPIEL DOCH! am Bodensee",
+    "city": "Friedrichshafen",
+    "topic": "Brett- und Gesellschaftsspiele",
+    "start": "2027-06-12",
+    "end": "2027-06-13",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "vocatium Bodensee",
+    "city": "Friedrichshafen",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-06-15",
+    "end": "2027-06-16",
+    "url": "https://www.vocatium.de/messen/info/vocatium-bodensee",
+    "career": true
+  },
+  {
+    "name": "vocatium Rhein-Neckar-Pfalz",
+    "city": "Mannheim",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-06-16",
+    "end": "2027-06-17",
+    "url": "https://www.vocatium.de/messen/info/vocatium-rhein-neckar-pfalz",
+    "career": true
+  },
+  {
+    "name": "The Battery Show Europe",
+    "city": "Stuttgart",
+    "topic": "Batterien und Elektromobilität",
+    "start": "2027-06-22",
+    "end": "2027-06-24",
+    "url": "https://www.thebatteryshow.eu/"
+  },
+  {
+    "name": "vocatium Heilbronn-Franken",
+    "city": "Heilbronn",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-06-23",
+    "end": "2027-06-24",
+    "url": "https://www.vocatium.de/messen/info/vocatium-heilbronn-franken",
+    "career": true
+  },
+  {
+    "name": "HAM RADIO",
+    "city": "Friedrichshafen",
+    "topic": "Amateurfunk",
+    "start": "2027-06-25",
+    "end": "2027-06-27",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "Astronomie-Messe ASTRO",
+    "city": "Friedrichshafen",
+    "topic": "Astronomie und Teleskope",
+    "start": "2027-06-26",
+    "end": "2027-06-26",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "vocatium Stuttgart",
+    "city": "Stuttgart",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-07-07",
+    "end": "2027-07-08",
+    "url": "https://www.vocatium.de/messen/info/vocatium-stuttgart",
+    "career": true
+  },
+  {
+    "name": "eurocheval",
+    "city": "Offenburg",
+    "topic": "Pferde und Reitsport",
+    "start": "2027-07-09",
+    "end": "2027-07-11",
+    "url": "https://www.messe-offenburg.de/de/presse/eurocheval-2027-vorverkauf-fuer-die-beliebten-gala-shows-startet-am-nikolaustag"
+  },
+  {
+    "name": "Adventure Southside",
+    "city": "Friedrichshafen",
+    "topic": "Offroad, Camper und Outdoor",
+    "start": "2027-07-16",
+    "end": "2027-07-18",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "AMERICANA",
+    "city": "Friedrichshafen",
+    "topic": "Westernreiten und Pferdesport",
+    "start": "2027-09-01",
+    "end": "2027-09-05",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "INTERBOOT",
+    "city": "Friedrichshafen",
+    "topic": "Wassersport",
+    "start": "2027-09-22",
+    "end": "2027-09-26",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "InterDive",
+    "city": "Friedrichshafen",
+    "topic": "Tauchen, Schnorcheln und Reisen",
+    "start": "2027-09-23",
+    "end": "2027-09-26",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "Einstieg Karlsruhe",
+    "city": "Karlsruhe",
+    "topic": "Azubi- und Jobmesse · Ausbildung, Studium und Beruf",
+    "start": "2027-10-02",
+    "end": "2027-10-02",
+    "url": "https://www.einstieg.com/messen/karlsruhe.html",
+    "career": true
+  },
+  {
+    "name": "SÜFFA",
+    "city": "Stuttgart",
+    "topic": "Fleischerhandwerk und Fleischwirtschaft",
+    "start": "2027-10-02",
+    "end": "2027-10-04",
+    "url": "https://www.messe-stuttgart.de/sueffa/"
+  },
+  {
+    "name": "E²EXPO",
+    "city": "Stuttgart",
+    "topic": "Energie und Elektrifizierung",
+    "start": "2027-10-05",
+    "end": "2027-10-06",
+    "url": "https://www.messe-stuttgart.de/e2expo/"
+  },
+  {
+    "name": "parts2clean",
+    "city": "Stuttgart",
+    "topic": "Industrielle Teilereinigung",
+    "start": "2027-10-05",
+    "end": "2027-10-07",
+    "url": "https://www.parts2clean.de"
+  },
+  {
+    "name": "infotage FACHDENTAL Stuttgart",
+    "city": "Stuttgart",
+    "topic": "Dentaltechnik und Zahnmedizin",
+    "start": "2027-10-08",
+    "end": "2027-10-09",
+    "url": "https://www.messe-stuttgart.de/infotagefachdental-stuttgart/"
+  },
+  {
     "name": "Fakuma",
     "city": "Friedrichshafen",
     "topic": "Kunststoffverarbeitung",
     "start": "2027-10-11",
     "end": "2027-10-15",
     "url": "https://www.fakuma-messe.de/"
+  },
+  {
+    "name": "Power Transmission & Distribution Technology Expo",
+    "city": "Stuttgart",
+    "topic": "Stromübertragung und Netzinfrastruktur",
+    "start": "2027-10-12",
+    "end": "2027-10-14",
+    "url": "https://www.powertranstech.com/de"
+  },
+  {
+    "name": "eurobee",
+    "city": "Friedrichshafen",
+    "topic": "Imkerei",
+    "start": "2027-10-22",
+    "end": "2027-10-24",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "Blechexpo / Schweisstec",
+    "city": "Stuttgart",
+    "topic": "Blechbearbeitung und Fügetechnik",
+    "start": "2027-10-26",
+    "end": "2027-10-29",
+    "url": "https://www.blechexpo-messe.de/"
+  },
+  {
+    "name": "Faszination Modellbau",
+    "city": "Friedrichshafen",
+    "topic": "Modellbau und Modelleisenbahnen",
+    "start": "2027-11-05",
+    "end": "2027-11-07",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "parentum Heilbronn-Franken",
+    "city": "Heilbronn",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-11-05",
+    "end": "2027-11-05",
+    "url": "https://www.vocatium.de/messen/info/parentum-heilbronn-franken",
+    "career": true
+  },
+  {
+    "name": "ARCHITECT@WORK",
+    "city": "Stuttgart",
+    "topic": "Architektur und Bauprodukte",
+    "start": "2027-11-10",
+    "end": "2027-11-11",
+    "url": "https://architectatwork.de"
+  },
+  {
+    "name": "parentum Bodensee",
+    "city": "Friedrichshafen",
+    "topic": "Azubi-Messe · Ausbildung und Studium",
+    "start": "2027-11-12",
+    "end": "2027-11-12",
+    "url": "https://www.vocatium.de/messen/info/parentum-bodensee",
+    "career": true
+  },
+  {
+    "name": "VERTICAL PRO",
+    "city": "Friedrichshafen",
+    "topic": "Klettern und Seilzugangstechnik",
+    "start": "2027-11-12",
+    "end": "2027-11-13",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "Familie & Heim",
+    "city": "Stuttgart",
+    "topic": "Haushalt und Familie",
+    "start": "2027-11-18",
+    "end": "2027-11-21",
+    "url": "https://www.messe-stuttgart.de/familie/"
+  },
+  {
+    "name": "Food und Feines",
+    "city": "Stuttgart",
+    "topic": "Genuss und Lebensmittel",
+    "start": "2027-11-18",
+    "end": "2027-11-21",
+    "url": "https://www.messe-stuttgart.de/food-feines/ "
+  },
+  {
+    "name": "Spielemesse",
+    "city": "Stuttgart",
+    "topic": "Spiele",
+    "start": "2027-11-18",
+    "end": "2027-11-21",
+    "url": "https://www.messe-stuttgart.de/spielemesse/"
+  },
+  {
+    "name": "Stuttgarter MesseHerbst",
+    "city": "Stuttgart",
+    "topic": "Messeverbund für Freizeit und Publikum",
+    "start": "2027-11-18",
+    "end": "2027-11-21",
+    "url": "https://www.messe-stuttgart.de/veranstaltungen-tickets/"
+  },
+  {
+    "name": "ANIMAL",
+    "city": "Stuttgart",
+    "topic": "Haustiere und Tierbedarf",
+    "start": "2027-11-19",
+    "end": "2027-11-21",
+    "url": "https://www.messe-stuttgart.de/animal/"
+  },
+  {
+    "name": "BRAWO",
+    "city": "Stuttgart",
+    "topic": "Blasmusik und Musikinstrumente",
+    "start": "2027-11-19",
+    "end": "2027-11-21",
+    "url": "https://www.messe-stuttgart.de/brawo"
   }
 ]
