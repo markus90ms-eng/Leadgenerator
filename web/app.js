@@ -910,7 +910,7 @@ function render() {
 
   const cols = [
     ["score", "Score"], ["name", "Betrieb"], ["category", "Branche"], ["address", "Adresse"],
-    [null, "Kontakt"], ["status", "Status / Notiz"], ["near_count", "Ströer im Umkreis"],
+    [null, "Kontakt"], [null, "Aktionen"], ["status", "Status / Notiz"], ["near_count", "Ströer im Umkreis"],
   ];
   const head = cols.map(([k, label]) =>
     `<th ${k ? `data-sort="${k}"` : ""}>${label}${state.sort.key === k ? (state.sort.dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("");
@@ -962,6 +962,13 @@ function ownSyncBadge(l) {
   return `<span class="badge new" title="Daten aus der Firmensuche übernommen (Website-Check, Impressum, Gruppe …)">✓ in Firmensuche${fresh ? " – jetzt gefunden" : ""}</span>`;
 }
 
+// "Am Ostkai 26, 70327 Stuttgart" -> Straße und PLZ/Ort untereinander
+function addressHtml(address) {
+  if (!address) return `<span class="sub">–</span>`;
+  const m = address.match(/^(.*?),\s*(\d{5}\b.*)$/);
+  return m ? `${esc(m[1])}<br>${esc(m[2])}` : esc(address);
+}
+
 function rowHtml(l, ownIds = ownMatchIds()) {
   const badges = [
     l.new_reason ? `<span class="badge ${l.new_reason === "Neu im Scan" ? "fresh" : "new"}">${esc(l.new_reason)}${l.start_date ? " " + fmtDate(l.start_date) : l.new_reason === "Neu im Scan" ? " " + fmtDate(l.first_seen) : ""}</span>` : "",
@@ -992,19 +999,9 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     <td>${scoreAmpelHtml(l)}${sfsDot(l)}</td>
     <td class="name">${l.photo ? `<img class="thumb" src="${l.photo}" alt="">` : ""}${esc(l.name)}<div class="sub">${esc(l.kind)}</div>${badges}</td>
     <td>${esc(catName(l.category))}${state.tab === "pipeline" || state.tab === "eigene" || (state.tab === "search" && state.starView) || newBwView() ? `<div class="sub">${esc(kreisName(l.kreis))}</div>` : ""}</td>
-    <td>${esc(l.address) || `<span class="sub">–</span>`}</td>
+    <td class="address">${addressHtml(l.address)}</td>
     <td class="contact">${contact}</td>
-    <td class="status-note"><select data-id="${esc(l.id)}" aria-label="Status">${statusOpts}</select>
-      <textarea data-id="${esc(l.id)}" rows="1" placeholder="Notiz …" aria-label="Notiz">${esc(l.notes)}</textarea></td>
-    <td class="near">${l.near?.count
-      ? `<button class="near-btn" data-near="${esc(l.id)}" aria-expanded="${state.openNear.has(l.id)}" title="Ströer-Flächen im Detail">
-          <span><b>${l.near.count}</b> ${l.near.count === 1 ? "Fläche" : "Flächen"}
-            <span class="sub near-distance">nächste ${l.near.nearest.dist} m</span></span>
-          <span class="near-arrow" aria-hidden="true">${state.openNear.has(l.id) ? "▾" : "▸"}</span>
-        </button>`
-      : `<span class="sub">${l.near ? "0 Flächen" : "–"}</span>`}</td>
-  </tr>
-  <tr class="row-acts"><td></td><td colspan="6"><div class="actrow">
+    <td class="acts"><div class="actcol">
     <button class="ib p" data-pitch="${esc(l.id)}" title="Individuellen Telefonpitch mit Claude erstellen">Pitch</button>
     <button class="ib fundament" data-fundament="${esc(l.id)}" title="Arbeitsauftrag prüfen, kopieren und in Fundament einfügen">Fundament PRO</button>
     <button class="ib m" data-mail="${esc(l.id)}" title="Mail mit Vorlage in Outlook verfassen">✉ Mail</button>
@@ -1017,7 +1014,17 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     <button class="ib h" data-hide="${esc(l.id)}" title="${isHidden(l) ? "Wieder einblenden" : l.grp ? "Ganze Gruppe ausblenden" : "Betrieb ausblenden"}">${isHidden(l) ? "↺" : "⊘"} ${hideLabel}</button>
     ${state.tab === "eigene" ? `<button class="ib del" data-del="${esc(l.id)}" title="Eigenen Lead löschen">Löschen</button>` : ""}
     </div></details>
-  </div></td></tr>`;
+  </div></td>
+    <td class="status-note"><select data-id="${esc(l.id)}" aria-label="Status">${statusOpts}</select>
+      <textarea data-id="${esc(l.id)}" rows="1" placeholder="Notiz …" aria-label="Notiz">${esc(l.notes)}</textarea></td>
+    <td class="near">${l.near?.count
+      ? `<button class="near-btn" data-near="${esc(l.id)}" aria-expanded="${state.openNear.has(l.id)}" title="Ströer-Flächen im Detail">
+          <span><b>${l.near.count}</b> ${l.near.count === 1 ? "Fläche" : "Flächen"}
+            <span class="sub near-distance">nächste ${l.near.nearest.dist} m</span></span>
+          <span class="near-arrow" aria-hidden="true">${state.openNear.has(l.id) ? "▾" : "▸"}</span>
+        </button>`
+      : `<span class="sub">${l.near ? "0 Flächen" : "–"}</span>`}</td>
+  </tr>`;
 }
 
 // ---------- Pipeline-Unterreiter -------------------------------------------
