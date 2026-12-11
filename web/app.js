@@ -189,12 +189,6 @@ function mediaChanged() {
   render();
 }
 
-function nearHtml(near) {
-  if (!near) return `<span class="sub">–</span>`;
-  if (!near.count) return `<span class="sub">keine im Umkreis</span>`;
-  return `<b>${near.count}</b> ${near.count === 1 ? "Fläche" : "Flächen"}<div class="sub">Nächste: ${near.nearest.dist} m</div>`;
-}
-
 // Aufgeklappte Listen auf die sichtbare Breite der (scrollbaren) Tabelle begrenzen
 function fitNearBoxes() {
   const wrap = document.querySelector(".table-wrap");
@@ -880,6 +874,7 @@ function render() {
     const id = b.dataset.near;
     state.openNear.has(id) ? state.openNear.delete(id) : state.openNear.add(id);
     render();
+    $(`button[data-near="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }));
   document.querySelectorAll("button[data-del]").forEach((b) => (b.onclick = () => deleteOwn(b.dataset.del)));
   document.querySelectorAll("button[data-pitch]").forEach((b) => (b.onclick = () => openPitch(byId[b.dataset.pitch])));
@@ -942,8 +937,12 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     <td class="status-note"><select data-id="${esc(l.id)}" aria-label="Status">${statusOpts}</select>
       <textarea data-id="${esc(l.id)}" rows="1" placeholder="Notiz …" aria-label="Notiz">${esc(l.notes)}</textarea></td>
     <td class="near">${l.near?.count
-      ? `<button class="near-btn${state.openNear.has(l.id) ? " open" : ""}" data-near="${esc(l.id)}" aria-expanded="${state.openNear.has(l.id)}">${nearHtml(l.near)}</button>`
-      : nearHtml(l.near)}</td>
+      ? `<button class="near-btn" data-near="${esc(l.id)}" aria-expanded="${state.openNear.has(l.id)}" title="Ströer-Flächen im Detail">
+          <span><b>${l.near.count}</b> ${l.near.count === 1 ? "Fläche" : "Flächen"}
+            <span class="sub near-distance">nächste ${l.near.nearest.dist} m</span></span>
+          <span class="near-arrow" aria-hidden="true">${state.openNear.has(l.id) ? "▾" : "▸"}</span>
+        </button>`
+      : `<span class="sub">${l.near ? "0 Flächen" : "–"}</span>`}</td>
   </tr>
   <tr class="row-acts"><td></td><td colspan="6"><div class="actrow">
     <button class="ib p" data-pitch="${esc(l.id)}" title="Individuellen Telefonpitch mit Claude erstellen">Pitch</button>
