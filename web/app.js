@@ -191,9 +191,7 @@ function mediaChanged() {
 function nearHtml(near) {
   if (!near) return `<span class="sub">–</span>`;
   if (!near.count) return `<span class="sub">keine im Umkreis</span>`;
-  const types = Object.entries(near.byType).map(([t, n]) => `${n}× ${esc(mediaName(t))}`).join(", ");
-  return `<b>${near.count}</b> ${near.count === 1 ? "Fläche" : "Flächen"} · nächste ${near.nearest.dist} m
-    <div class="sub">${types}</div>`;
+  return `<b>${near.count}</b> ${near.count === 1 ? "Fläche" : "Flächen"}<div class="sub">Nächste: ${near.nearest.dist} m</div>`;
 }
 
 // Aufgeklappte Listen auf die sichtbare Breite der (scrollbaren) Tabelle begrenzen
@@ -466,17 +464,20 @@ function foldActive(sec) {
 }
 
 function updateFoldDots() {
+  let active = 0;
   document.querySelectorAll("aside section[data-fold]").forEach((sec) => {
-    sec.querySelector(".fold-dot")?.toggleAttribute("hidden", !foldActive(sec));
+    const changed = !sec.hidden && foldActive(sec);
+    sec.querySelector(".fold-dot")?.toggleAttribute("hidden", !changed);
+    if (changed && sec.closest("#advanced-filters")) active++;
   });
+  const count = $("#active-filter-count");
+  count.hidden = !active;
+  count.textContent = active;
+  count.setAttribute("aria-label", `${active} Filterbereiche aktiv`);
 }
 
 function initFolds() {
-  const closed = new Set(load("foldsClosed", []));
-  const set = (sec, isClosed) => {
-    sec.classList.toggle("folded", isClosed);
-    isClosed ? closed.add(sec.dataset.fold) : closed.delete(sec.dataset.fold);
-  };
+  const closed = new Set(load("foldsClosed", ["groesse", "website", "sortieren", "salesforce", "stroeer", "umkreis"]));
   document.querySelectorAll("aside section[data-fold]").forEach((sec) => {
     const first = sec.firstElementChild;
     const label = first.matches("label") ? first : first.querySelector("label");
@@ -486,25 +487,28 @@ function initFolds() {
     head.append(first);
     const body = document.createElement("div");
     body.className = "fold-body";
+    body.id = `filter-${sec.dataset.fold}`;
     while (head.nextSibling) body.append(head.nextSibling);
     sec.append(body);
-    label.insertAdjacentHTML("afterbegin", '<span class="fold-arrow"></span>');
-    label.insertAdjacentHTML("beforeend", '<span class="fold-dot" title="Filter aktiv" hidden></span>');
-    label.removeAttribute("for");
-    label.onclick = (e) => {
-      e.preventDefault();
-      set(sec, !sec.classList.contains("folded"));
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "fold-toggle";
+    toggle.setAttribute("aria-controls", body.id);
+    toggle.innerHTML = '<span class="fold-arrow" aria-hidden="true"></span>';
+    toggle.append(...label.childNodes);
+    toggle.insertAdjacentHTML("beforeend", '<span class="fold-dot" title="Filter aktiv" hidden></span>');
+    label.replaceWith(toggle);
+    const set = (isClosed) => {
+      sec.classList.toggle("folded", isClosed);
+      toggle.setAttribute("aria-expanded", String(!isClosed));
+      isClosed ? closed.add(sec.dataset.fold) : closed.delete(sec.dataset.fold);
+    };
+    toggle.onclick = () => {
+      set(!sec.classList.contains("folded"));
       store("foldsClosed", [...closed]);
     };
-    set(sec, closed.has(sec.dataset.fold));
+    set(closed.has(sec.dataset.fold));
   });
-  const all = (isClosed) => (e) => {
-    e.preventDefault();
-    document.querySelectorAll("aside section[data-fold]").forEach((sec) => set(sec, isClosed));
-    store("foldsClosed", [...closed]);
-  };
-  $("#fold-open").onclick = all(false);
-  $("#fold-close").onclick = all(true);
   const aside = document.querySelector("aside");
   aside.addEventListener("input", updateFoldDots);
   aside.addEventListener("change", updateFoldDots);
@@ -522,6 +526,7 @@ async function init() {
   initEigene();
   initMail();
   initFolds();
+  $("#trends-panel").addEventListener("toggle", renderTrends);
   await detectRole(); // Kollege (nur Firmensuche) oder Inhaber – rollen.js
   try {
     state.meta = await getJson("data/meta.json");
@@ -564,6 +569,7 @@ async function init() {
     document.body.classList.toggle("aside-hidden", hidden);
     $("#aside-handle span").textContent = hidden ? "▶" : "◀";
     $("#aside-handle").title = hidden ? "Filter anzeigen" : "Filter einklappen";
+    $("#aside-handle").setAttribute("aria-expanded", String(!hidden));
     store("asideHidden", hidden);
     fitNearBoxes();
     state.map?.invalidateSize();
@@ -688,6 +694,7 @@ function switchTab(tab) {
   document.querySelectorAll("aside [class*='only-']").forEach((el) => {
     el.hidden = !el.classList.contains("only-" + tab);
   });
+  $("#sort-by").hidden = tab === "news" || tab === "sfonly";
   $("#export").hidden = tab === "news" || tab === "sfonly";
   $("#toggle-map").hidden = tab === "news" || tab === "sfonly";
   if (tab === "sfonly" && $("#map")) $("#map").hidden = true;
@@ -805,6 +812,8 @@ function filtered(rows) {
 function render() {
   if (!state.meta) return;
   updateFoldDots();
+  renderTrends();
+  $("#sort-by").value = state.sort.key;
   if (state.tab === "news") return renderNews();
   if (state.tab === "sfonly") return sfsOnlyRender();
   const all = currentRows();
@@ -826,7 +835,7 @@ function render() {
   } else if (state.tab === "search" && state.starView) {
     $("#summary").innerHTML = `<span class="star-sum">★ <b>${rows.length}</b> Stern-Betriebe aus allen Kreisen`
       + ` (${state.starView.accs} Salesforce-Accounts mit Stern)</span> · <a href="#" id="star-exit">zurück zur Kreisansicht</a>`;
-  } else if (multiView() || newBwView()) {
+  } else if (newBwView()) {
     $("#summary").innerHTML = areaSummary(all, rows);
   } else {
     $("#summary").innerHTML = all.length
@@ -836,7 +845,7 @@ function render() {
       : state.kreisData[$("#kreis").value] ? "Keine Betriebe – Branchen oder Zeitraum anpassen." : "";
   }
   if (!rows.length) {
-    $("#results").innerHTML = trendsHtml() + newBwHead() + (all.length ? `<div class="empty">Keine Treffer mit diesen Filtern.</div>` : "");
+    $("#results").innerHTML = newBwHead() + (all.length ? `<div class="empty">Keine Treffer mit diesen Filtern.</div>` : "");
     return updateMap([]);
   }
 
@@ -851,7 +860,7 @@ function render() {
     rowHtml(l, ownIds) + (state.openNear.has(l.id) && l.near?.count ? nearDetailHtml(l, cols.length) : "")
     + (state.openSf.has(l.id) ? sfsDetailHtml(l, cols.length) : "")
     + (l.grp && state.openGroup === l.id ? groupDetailHtml(l, cols.length) : "")).join("");
-  $("#results").innerHTML = trendsHtml() + newBwHead() + `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+  $("#results").innerHTML = newBwHead() + `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
     ${rows.length > state.limit ? `<div class="more"><button id="more">Weitere ${Math.min(200, rows.length - state.limit)} anzeigen</button></div>` : ""}</div>`;
 
   document.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => {
@@ -922,7 +931,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
   return `<tr class="row-main">
     <td>${scoreAmpelHtml(l)}${sfsDot(l)}</td>
     <td class="name">${l.photo ? `<img class="thumb" src="${l.photo}" alt="">` : ""}${esc(l.name)}<div class="sub">${esc(l.kind)}</div>${badges}</td>
-    <td>${esc(catName(l.category))}${state.tab === "pipeline" || state.tab === "eigene" || (state.tab === "search" && state.starView) || multiView() || newBwView() ? `<div class="sub">${esc(kreisName(l.kreis))}</div>` : ""}</td>
+    <td>${esc(catName(l.category))}${state.tab === "pipeline" || state.tab === "eigene" || (state.tab === "search" && state.starView) || newBwView() ? `<div class="sub">${esc(kreisName(l.kreis))}</div>` : ""}</td>
     <td>${esc(l.address) || `<span class="sub">–</span>`}</td>
     <td class="contact">${contact}</td>
     <td class="status-note"><select data-id="${esc(l.id)}" aria-label="Status">${statusOpts}</select>
@@ -931,19 +940,19 @@ function rowHtml(l, ownIds = ownMatchIds()) {
       ? `<button class="near-btn${state.openNear.has(l.id) ? " open" : ""}" data-near="${esc(l.id)}" aria-expanded="${state.openNear.has(l.id)}">${nearHtml(l.near)}</button>`
       : nearHtml(l.near)}</td>
   </tr>
-  <tr class="row-acts"><td colspan="2"></td><td colspan="5"><div class="actrow">
+  <tr class="row-acts"><td></td><td colspan="6"><div class="actrow">
     <button class="ib p" data-pitch="${esc(l.id)}" title="Individuellen Telefonpitch mit Claude erstellen">Pitch</button>
     <button class="ib fundament" data-fundament="${esc(l.id)}" title="Arbeitsauftrag prüfen, kopieren und in Fundament einfügen">Fundament PRO</button>
     <button class="ib m" data-mail="${esc(l.id)}" title="Mail mit Vorlage in Outlook verfassen">✉ Mail</button>
-    <span class="sep"></span>
+    <details class="lead-actions"><summary>Weitere Aktionen</summary><div class="lead-action-links">
     ${osm ? `<a class="ib" href="${osm}" target="_blank" rel="noopener">🗺 Karte</a>` : ""}
     <a class="ib" href="${google}" target="_blank" rel="noopener">🔎 Google</a>
     ${lookupLinks(l)}
     ${l.source_link ? `<a class="ib" href="${esc(l.source_link)}" target="_blank" rel="noopener">Quelle</a>` : ""}
     ${state.tab === "pipeline" && GOOD_STATUS.has(l.status) && l.category ? `<button class="ib" data-similar="${esc(pipeKey(l))}" title="Betriebe der gleichen Branche im selben Kreis, mit Ströer-Flächen in der Nähe">🔁 Ähnliche zeigen</button>` : ""}
-    <span class="sep"></span>
     <button class="ib h" data-hide="${esc(l.id)}" title="${isHidden(l) ? "Wieder einblenden" : l.grp ? "Ganze Gruppe ausblenden" : "Betrieb ausblenden"}">${isHidden(l) ? "↺" : "⊘"} ${hideLabel}</button>
     ${state.tab === "eigene" ? `<button class="ib del" data-del="${esc(l.id)}" title="Eigenen Lead löschen">Löschen</button>` : ""}
+    </div></details>
   </div></td></tr>`;
 }
 

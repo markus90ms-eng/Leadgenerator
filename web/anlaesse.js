@@ -113,10 +113,19 @@ function occasionText(l) {
 }
 
 // ---------- Überblick "Anlässe & Trends" (Firmensuche) -------------------------
-function trendsHtml() {
-  ensureExtraData();
+function renderTrends() {
+  const panel = $("#trends-panel");
   const data = state.kreisData[$("#kreis").value];
-  if (!data || state.tab !== "search" || state.starView || state.similar || multiView()) return "";
+  panel.hidden = !data || state.tab !== "search" || !!state.starView || !!state.similar;
+  if (panel.hidden || !panel.open) return;
+  ensureExtraData();
+  const content = $("#trends-content");
+  const editorOpen = content.querySelector("#season-editor:not([hidden])");
+  content.innerHTML = trendsHtml(data);
+  if (editorOpen) content.querySelector("#season-editor").replaceWith(editorOpen);
+}
+
+function trendsHtml(data) {
   const since = monthsAgo(3);
   const per = {};
   for (const l of data.leads) {
@@ -138,20 +147,18 @@ function trendsHtml() {
   const stats = pipelineStats();
   const good = Object.entries(stats).filter(([, s]) => s.good >= 2).sort((a, b) => b[1].good - a[1].good).slice(0, 5)
     .map(([c, s]) => chip(c, `${name(c)}: ${s.good}× Erfolg`)).join("");
-  const open = load("trendsOpen", true);
-  return `<details class="trends" ${open ? "open" : ""}><summary>📈 Anlässe &amp; Trends in ${esc(kreisName($("#kreis").value))}</summary>
-    <div class="trends-grid">
-      <div><div class="label">🌱 Jetzt ansprechen (Saison)</div>${seasons || '<span class="sub">Gerade keine Saison in Sicht.</span>'}
+  return `    <div class="trends-grid">
+      <div><div class="label">Saison und Vorlauf</div>${seasons || '<span class="sub">Gerade keine Saison in Sicht.</span>'}
         <a href="#" id="season-edit" class="small">Kalender anpassen</a></div>
-      <div><div class="label">👷 Suchen Personal (Recruiting-Plakate)</div>${hiring || '<span class="sub">Noch zu wenig Daten aus dem Website-Check.</span>'}
-        <div class="label">🆕 Neu am Markt (3 Monate)</div>${fresh || '<span class="sub">Keine Häufung.</span>'}
-        <div class="label">🎉 Jubiläen dieses und nächstes Jahr</div>${jubis ? `<button class="chip" id="trend-jubi">${jubis} Betriebe zeigen</button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}
-        ${good ? `<div class="label">✅ Läuft bei dir gut</div>${good}` : ""}</div>
+      <div><div class="label">Recruiting</div>${hiring || '<span class="sub">Noch zu wenig Daten aus dem Website-Check.</span>'}
+        <div class="label">Neu erfasst oder eröffnet (3 Monate)</div>${fresh || '<span class="sub">Keine Häufung.</span>'}
+        <div class="label">Firmenjubiläen</div>${jubis ? `<button class="chip" id="trend-jubi">${jubis} Betriebe zeigen</button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}
+        ${good ? `<div class="label">Erfolgreiche Branchen</div>${good}` : ""}</div>
     </div>
     ${expansionTeaser($("#kreis").value)}
-    <div class="label">🏢 Große Betreiber im Kreis (gleiche Firma laut Impressum, über Standorte und Marken)</div>
+    <div class="label">Große Betreiber im Kreis</div>
     ${operatorsHtml($("#kreis").value)}
-    <div id="season-editor" hidden></div></details>`;
+    <div id="season-editor" hidden></div>`;
 }
 
 function seasonEditorHtml() {
@@ -184,7 +191,7 @@ document.addEventListener("click", (e) => {
     ed.innerHTML = ed.hidden ? "" : seasonEditorHtml();
     return;
   }
-  if (e.target.closest("#season-reset")) { e.preventDefault(); store("seasons", {}); render(); return; }
+  if (e.target.closest("#season-reset")) { e.preventDefault(); store("seasons", {}); seasonCache.day = ""; render(); $("#season-editor").innerHTML = seasonEditorHtml(); return; }
   const sim = e.target.closest("[data-similar]");
   if (sim) { e.preventDefault(); showSimilar(sim.dataset.similar); return; }
   if (e.target.closest("#similar-exit")) { e.preventDefault(); state.similar = null; state.sort = { key: "score", dir: -1 }; setAllCats(false); renderCats(true); render(); }
@@ -203,7 +210,6 @@ document.addEventListener("change", (e) => {
     if (ed) { ed.hidden = false; ed.innerHTML = seasonEditorHtml(); }
   }
 });
-document.addEventListener("toggle", (e) => { if (e.target.classList?.contains("trends")) store("trendsOpen", e.target.open); }, true);
 
 // ---------- "Ähnliche zeigen" (aus der Pipeline) --------------------------------
 // Gleiche Branche im Kreis des Kunden, sortiert nach Ströer-Flächen in der Nähe
