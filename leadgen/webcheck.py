@@ -28,18 +28,22 @@ USER_AGENT = "Mozilla/5.0 (compatible; Leadgenerator-BW/1.0; +https://markus90ms
 ROBOT_NAME = "Leadgenerator-BW"
 MAX_BYTES = 800_000
 RECHECK_DAYS = 90
-VERSION = 5  # 2: mit Impressum-Daten (imp), 3: Anschrift auch über getrennte Seitenelemente,
+VERSION = 6  # 2: mit Impressum-Daten (imp), 3: Anschrift auch über getrennte Seitenelemente,
 #              4: Impressum auch ohne Link (/impressum), passende Firma bei mehreren im Impressum,
-#              5: Gründungsjahr (gj) für Jubiläen
+#              5: Gründungsjahr (gj) für Jubiläen, 6: Ansprechpartner laut Impressum (imp.gf)
+REFRESH_PER_RUN = 1500  # so viele ältere Prüfungen pro Nacht zusätzlich nachholen (nach der normalen Arbeit)
 
 
 def is_current(sig, strict=False):
-    """Ist ein Ergebnis aktuell genug? Ohne `strict` (Einzelbetriebe) reicht Version 5 (mit
-    Gründungsjahr); Gruppen werden immer mit der neuesten Version geprüft."""
+    """Ist ein Ergebnis aktuell genug? Ab Version 5 (mit Gründungsjahr) – für Einzelbetriebe
+    und Gruppen gleich (`strict` bleibt für Aufrufer erhalten)."""
     v = (sig or {}).get("v", 1)
-    if strict:
-        return v >= VERSION
-    return v >= 5
+    return v >= 5  # neuere Versionen werden schrittweise über die Nachprüfung geholt (siehe REFRESH_PER_RUN)
+
+
+def needs_refresh(sig):
+    """Erfolgreiche Prüfung einer älteren Version mit Impressum – lohnt eine Nachprüfung (z. B. Ansprechpartner)."""
+    return bool(sig) and sig.get("v", 1) < VERSION and not sig.get("err") and not sig.get("rb") and bool(sig.get("imp"))
 
 # Kurze Kürzel nur in korrekter Schreibweise (sonst Treffer in normalem Text)
 LEGAL_FORMS = [
@@ -417,9 +421,14 @@ def run(targets, cache, today, max_count=8000, max_seconds=1200, workers=48, fet
             for fut in as_completed(list(futures)):
                 domain = futures.pop(fut)
                 try:
-                    cache[domain] = fut.result()
+                    res = fut.result()
                 except Exception:
-                    cache[domain] = {"d": today, "err": 1}
+                    res = {"d": today, "err": 1}
+                prev = cache.get(domain)
+                if (res.get("err") or res.get("rb")) and needs_refresh(prev):
+                    # Nachprüfung gescheitert: bisherige Daten behalten, nicht jede Nacht erneut versuchen
+                    res = {**prev, "v": VERSION, "rfail": today}
+                cache[domain] = res
                 done += 1
                 if done % 500 == 0:
                     log(f"Website-Check: {done}/{len(todo)}")

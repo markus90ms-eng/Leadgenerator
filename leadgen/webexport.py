@@ -311,12 +311,13 @@ def add_signals(leads_by_kreis, cache, plz_kreis=None):
                     lead["ws"] = ws
 
 
-def webcheck_targets(leads_by_kreis, cache, today, recheck_days=webcheck.RECHECK_DAYS):
+def webcheck_targets(leads_by_kreis, cache, today, recheck_days=webcheck.RECHECK_DAYS, refresh=webcheck.REFRESH_PER_RUN):
     """Websites, die (wieder) geprüft werden sollen – noch nie geprüfte und
-    wichtige Branchen zuerst, Ketten und unsichere Einträge nicht."""
+    wichtige Branchen zuerst, Ketten und unsichere Einträge nicht.
+    Danach bis zu `refresh` ältere Prüfungen (ältere Version), älteste zuerst."""
     stale = (date.fromisoformat(today) - timedelta(days=recheck_days)).isoformat()
     retry = (date.fromisoformat(today) - timedelta(days=30)).isoformat()
-    best = {}
+    best, later = {}, {}
     group_size = Counter(group_key(l) for leads in leads_by_kreis.values() for l in leads)
     for leads in leads_by_kreis.values():
         for lead in leads:
@@ -327,13 +328,17 @@ def webcheck_targets(leads_by_kreis, cache, today, recheck_days=webcheck.RECHECK
             size = group_size[group_key(lead)] if group_key(lead) else 1
             strict = size > 1  # Gruppen: Zentrale laut Impressum immer mit der neuesten Prüfung
             if prev and webcheck.is_current(prev, strict) and prev.get("d", "") > (retry if prev.get("err") else stale):
+                if webcheck.needs_refresh(prev) and d not in later:
+                    later[d] = (prev.get("d", ""), lead["website"])
                 continue
             weight = CATEGORIES.get(lead.get("category"), {}).get("weight", 20)
             # Gruppen zuerst (dort sitzt die Zentrale), dann wichtige Branchen
             key = (prev.get("d", "") if prev and webcheck.is_current(prev, strict) else "", -min(size, 50), -weight)
             if d not in best or key < best[d][0]:
                 best[d] = (key, lead["website"])
-    return [(d, url) for d, (key, url) in sorted(best.items(), key=lambda x: x[1][0])]
+    main = [(d, url) for d, (key, url) in sorted(best.items(), key=lambda x: x[1][0])]
+    extra = [(d, url) for d, (seen, url) in sorted(later.items(), key=lambda x: x[1][0]) if d not in best]
+    return main + extra[:refresh]
 
 
 def load_webcheck_cache(base):

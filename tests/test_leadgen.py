@@ -521,6 +521,24 @@ class WebExportTest(unittest.TestCase):
         imp = webcheck.impressum_data("<p>Bäckerei Maier GmbH<br>Hauptstraße 3<br>70173 Stuttgart</p><p>Geschäftsführer: Karl Maier</p>")
         self.assertEqual(imp["gf"], [["Karl Maier", "Geschäftsführung"]])
 
+    def test_webcheck_refresh_older_checks(self):
+        from leadgen.webexport import webcheck_targets
+        leads = {"08111": [{"id": f"x{i}", "name": f"B{i}", "category": "maler", "website": f"b{i}.de"} for i in range(4)]}
+        cache = {"b0.de": {"d": "2026-12-01", "v": 5, "imp": {"f": "B0 GmbH"}},   # ältere Version mit Impressum -> nachholen
+                 "b1.de": {"d": "2026-11-01", "v": 5, "imp": {"f": "B1 GmbH"}},   # noch älter -> zuerst
+                 "b2.de": {"d": "2026-12-01", "v": 5},                              # ohne Impressum -> bringt nichts
+                 "b3.de": {"d": "2026-12-01", "v": webcheck.VERSION, "imp": {}}}    # schon aktuell
+        self.assertEqual([d for d, _ in webcheck_targets(leads, cache, "2026-12-11")], ["b1.de", "b0.de"])
+        self.assertEqual(webcheck_targets(leads, cache, "2026-12-11", refresh=1), [("b1.de", "b1.de")])
+        leads["08111"].append({"id": "n", "name": "Neu", "category": "maler", "website": "neu.de"})
+        self.assertEqual(webcheck_targets(leads, cache, "2026-12-11")[0][0], "neu.de")  # Neue immer vorne
+
+    def test_webcheck_failed_refresh_keeps_data(self):
+        cache = {"b0.de": {"d": "2026-12-01", "v": 5, "imp": {"f": "B0 GmbH"}}}
+        webcheck.run([("b0.de", "https://b0.de")], cache, "2026-12-11", fetcher=lambda url: None, log=lambda *_: None)
+        self.assertEqual(cache["b0.de"]["imp"], {"f": "B0 GmbH"})
+        self.assertFalse(webcheck.needs_refresh(cache["b0.de"]))
+
     def test_webcheck_founding_year(self):
         self.assertEqual(webcheck.founding_year("Ihr Malerbetrieb seit 1977 in Böblingen", 2026), 1977)
         self.assertEqual(webcheck.founding_year("Gegründet im Jahr 1951. Neue Filiale seit 2021", 2026), 1951)
