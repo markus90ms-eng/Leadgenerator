@@ -324,12 +324,22 @@ body.newbw-on[data-tab=new] #kreis, body.newbw-on[data-tab=new] #stand { opacity
 .badge.newbw { background: #0b7a3e; color: #fff; }
 
 /* Suchleiste, Trefferliste und Branchenkalender */
-aside .search-fields label.check { margin-top: 10px; }
+aside .search-fields { position: relative; }
+aside .search-fields label.check { min-height: 24px; margin: 0; padding-right: 28px; }
+#company-search > summary {
+  display: grid; place-items: center; width: 24px; height: 24px;
+  list-style: none; cursor: pointer; border-radius: 4px; color: var(--accent);
+}
+#company-search > summary::-webkit-details-marker { display: none; }
+#company-search > summary::before { content: "▸"; }
+#company-search[open] > summary::before { content: "▾"; }
+#company-search > summary:hover, #company-search > summary[data-active] { background: var(--accent-soft); }
+body:is([data-tab=search], [data-tab=new]) #company-search > summary { position: absolute; top: 0; right: 0; }
 #advanced-filters { border-top: 1px solid var(--line); padding-top: 8px; }
-#company-search > summary, #advanced-filters > summary, .exp-box > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+#advanced-filters > summary, .exp-box > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 #advanced-filters[open] > summary { margin-bottom: 8px; }
 #company-search input { margin-top: 6px; }
-#active-filter-count, #company-search-active { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+#active-filter-count { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
 
 .toolbar { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .toolbar .actions { flex-wrap: wrap; }

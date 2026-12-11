@@ -459,7 +459,12 @@ function foldActive(sec) {
 }
 
 function updateFoldDots() {
-  $("#company-search-active").hidden = !$("#text").value.trim();
+  const search = $("#company-search > summary");
+  const searchActive = !!$("#text").value.trim();
+  const searchLabel = searchActive ? "Unternehmen suchen (Suchfilter aktiv)" : "Unternehmen suchen";
+  search.toggleAttribute("data-active", searchActive);
+  search.setAttribute("aria-label", searchLabel);
+  search.title = searchLabel;
   let active = 0;
   document.querySelectorAll("aside section[data-fold]").forEach((sec) => {
     const changed = !sec.hidden && foldActive(sec);
