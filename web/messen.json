@@ -5,7 +5,8 @@
     "topic": "Tourismus und Caravaning",
     "start": "2027-01-16",
     "end": "2027-01-24",
-    "url": "https://www.messe-stuttgart.de/cmt/"
+    "url": "https://www.messe-stuttgart.de/cmt/",
+    "exhibitors": "https://www.messe-stuttgart.de/cmt/ausstellung/unternehmen-produkte/ausstellerverzeichnis/"
   },
   {
     "name": "MOTORRADWELT BODENSEE",
@@ -29,7 +30,8 @@
     "topic": "Kunst und Galerien",
     "start": "2027-02-18",
     "end": "2027-02-21",
-    "url": "https://www.art-karlsruhe.de/de/"
+    "url": "https://www.art-karlsruhe.de/de/",
+    "exhibitors": "https://ausstellerverzeichnis.art-karlsruhe.de/vis/v1/de/search?oid=95&lang=1&_query=&f_type=profile"
   },
   {
     "name": "BodenseeKreativ Messe",
@@ -125,7 +127,8 @@
     "topic": "Rehabilitation, Therapie und Pflege",
     "start": "2027-05-13",
     "end": "2027-05-15",
-    "url": "https://www.rehab-karlsruhe.com/de/"
+    "url": "https://www.rehab-karlsruhe.com/de/",
+    "exhibitors": "https://www.rehab-karlsruhe.com/de/ausstellen/vorlaeufige-ausstellerliste-2027/"
   },
   {
     "name": "Südwest Messe",
