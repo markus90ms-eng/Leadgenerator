@@ -101,3 +101,5 @@ python -m unittest discover -s tests
 - **Neugründungen → „ganz Baden-Württemberg zeigen“** (Standard): Neueröffnungen, Startups und neue Filialen aus allen Kreisen in einer Liste, unabhängig vom gewählten Kreis. Quelle ist `data/neu.json`, die der nächtliche Lauf baut (letzte 12 Monate, lückenlos; 24 Monate nur für einen einzelnen Kreis). Bekannte Marken (mit Wikidata-Eintrag), deren Standorte in BW alle neu sind, tragen das Abzeichen „🆕 neu in BW“ und werden auch bei „Ketten ausblenden“ gezeigt. Darüber stehen angekündigte Ansiedlungen aus dem Expansions-Radar.
 - **Firmensuche**: Stadt oder Landkreis über „Stadt-/Landkreis“ auswählen. Saison und Werbeanlässe stehen oberhalb der Treffer im aufklappbaren Branchenkalender.
 - Kollegen sehen Firmensuche und Neugründungen.
+- **Keine Treffer wegen Filtern**: Blenden die Filter alle Betriebe aus, nennt die Liste die aktiven Filter und bietet „Filter zurücksetzen“.
+- **Expansions-Radar** ohne Messen (stehen im Messekalender), Politik und Veranstaltungen (`EXPANSION_NOISE` in `leadgen/news.py` und `web/anlaesse.js`).

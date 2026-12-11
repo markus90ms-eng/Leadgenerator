@@ -458,6 +458,59 @@ function foldActive(sec) {
   });
 }
 
+// ---------- Hinweis, wenn Filter alle Treffer ausblenden ----------------------
+// Diese Felder blenden nichts aus (oder sind Einstellungen) – zählen nicht als Filter
+const NOT_A_FILTER = new Set(["kreis", "radius", "show-stroeer", "new-bw", "months", "group-collapse", "show-unsure", "show-hidden", "show-done", "sort-by"]);
+
+function filterControls() {
+  return [...document.querySelectorAll("aside input, aside select")].filter((el) =>
+    el.id && !NOT_A_FILTER.has(el.id) && !el.closest(".checklist") && el.type !== "file"
+    && !el.closest("[hidden]") && !el.closest("section.only-sfonly, section.only-news, section.only-eigene:not(.only-search)"));
+}
+
+function isChanged(el) {
+  if (el.type === "checkbox") return el.checked !== el.defaultChecked;
+  if (el.type === "range") return el.value !== el.defaultValue;
+  if (el.type === "search" || el.type === "text") return el.value.trim() !== "";
+  if (el.tagName === "SELECT") return el.selectedIndex !== Math.max([...el.options].findIndex((o) => o.defaultSelected), 0);
+  return false;
+}
+
+function filterName(el) {
+  if (el.id === "text") return `Suche „${el.value.trim()}“`;
+  if (el.id === "min-score") return `Mindest-Score ${el.value}`;
+  if (el.type === "checkbox") return (el.closest("label")?.textContent || el.id).trim();
+  const sec = el.closest("section")?.querySelector(".fold-toggle, label");
+  const own = el.closest("label")?.firstChild?.textContent?.trim();
+  return `${own || sec?.textContent.trim() || el.id}: ${el.selectedOptions?.[0]?.text || el.value}`;
+}
+
+function emptyHint(all) {
+  const changed = filterControls().filter(isChanged);
+  if (!changed.length) {
+    return `<div class="empty">Keine Treffer – die ${all.length} Betriebe sind ausgeblendet oder schon in deiner Pipeline.</div>`;
+  }
+  return `<div class="empty filter-hint">${all.length} ${all.length === 1 ? "Betrieb" : "Betriebe"}, aber alle durch Filter ausgeblendet:
+    <b>${changed.map((el) => esc(filterName(el))).join(" · ")}</b>
+    <div><button id="reset-filters" class="ib p">Filter zurücksetzen</button></div></div>`;
+}
+
+function resetFilters() {
+  for (const el of filterControls().filter(isChanged)) {
+    if (el.type === "checkbox") el.checked = el.defaultChecked;
+    else if (el.type === "range") el.value = el.defaultValue;
+    else if (el.type === "search" || el.type === "text") el.value = "";
+    else if (el.tagName === "SELECT") el.selectedIndex = Math.max([...el.options].findIndex((o) => o.defaultSelected), 0);
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  $("#min-score-val").textContent = $("#min-score").value;
+  state.limit = 200;
+  render();
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#reset-filters")) { e.preventDefault(); resetFilters(); }
+});
+
 function updateFoldDots() {
   const search = $("#company-search > summary");
   const searchActive = !!$("#text").value.trim();
@@ -851,7 +904,7 @@ function render() {
       : state.kreisData[$("#kreis").value] ? "Keine Betriebe – Branchen oder Zeitraum anpassen." : "";
   }
   if (!rows.length) {
-    $("#results").innerHTML = newBwHead() + (all.length ? `<div class="empty">Keine Treffer mit diesen Filtern.</div>` : "");
+    $("#results").innerHTML = newBwHead() + (all.length ? emptyHint(all) : "");
     return updateMap([]);
   }
 

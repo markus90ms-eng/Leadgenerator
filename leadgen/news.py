@@ -45,11 +45,16 @@ EXPANSION_QUERIES = {
     "Ansiedlung": '("Ansiedlung" OR "siedelt sich an" OR "Spatenstich" OR "Bauantrag" OR "Baugenehmigung") '
                   '("Wirtschaftsförderung" OR "IHK" OR "Gemeinderat" OR "Gewerbegebiet") ' + BW_PLACES,
     "Leerstand & Insolvenz": '("Nachmieter" OR "Leerstand" OR "Insolvenz" OR "Geschäftsaufgabe" OR "Filiale schließt") ' + BW_PLACES,
-    "Messen": '("Aussteller" OR "Messe") ("Messe Stuttgart" OR "Messe Karlsruhe" OR "Messe Friedrichshafen" OR "Messe Freiburg" '
-              'OR "Messe Sindelfingen" OR "Messe Ulm" OR "Messe Offenburg")',
     "Neue Mieter": '("Fachmarktzentrum" OR "Einkaufszentrum" OR "Gewerbeimmobilie") ("neuer Mieter" OR "Mieter stehen fest" '
                    'OR "zieht ein" OR "eröffnet") ' + BW_PLACES,
 }
+
+
+# Keine Ansiedlung: Politik, Veranstaltungen und Messetermine (die stehen im Messekalender)
+EXPANSION_NOISE = re.compile(
+    r"\b(afd|cdu|csu|spd|fdp|grünen?|linke|bsw|partei\w*|wahl\w*|bürgermeisterwahl|landtag\w*|bundestag\w*|"
+    r"messen?|comic[ -]?con|konzert\w*|festival\w*|kongress\w*|tagung\w*|weihnachtsmarkt\w*|"
+    r"demo|demonstration\w*|polizei|unfall|prozess)\b", re.I)
 
 
 def place_index():
@@ -80,6 +85,8 @@ def search_expansion(days=90, fetch=None):
     for (label, _), batch in zip(EXPANSION_QUERIES.items(), batches):
         for it in batch:
             title = it["title"].lower()
+            if EXPANSION_NOISE.search(title):
+                continue
             it["topic"] = label
             it["kreise"] = sorted({ags for ort, ags in places.items() if re.search(rf"\b{re.escape(ort)}\b", title)})
             it["ort"] = ", ".join(o.title() for o in places if re.search(rf"\b{re.escape(o)}\b", title))[:80]

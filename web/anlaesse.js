@@ -237,13 +237,20 @@ const isFranchise = (l) => FRANCHISE.test(`${l.brand || ""} ${l.name || ""}`);
 // state.expansion (data/news/expansion.json), state.operators (data/betreiber.json) und
 // state.openOperator werden beim ersten Bedarf gesetzt (state entsteht erst in app.js)
 let extraLoading = false;
+// Keine Ansiedlung: Politik, Veranstaltungen, Messetermine (stehen im Messekalender) – wie news.py
+const EXPANSION_NOISE = /\b(afd|cdu|csu|spd|fdp|grünen?|linke|bsw|partei\w*|wahl\w*|bürgermeisterwahl|landtag\w*|bundestag\w*|messen?|comic[ -]?con|konzert\w*|festival\w*|kongress\w*|tagung\w*|weihnachtsmarkt\w*|demo|demonstration\w*|polizei|unfall|prozess)\b/i;
+
 function ensureExtraData() {
   if (extraLoading || (state.expansion && state.operators)) return;
   extraLoading = true;
   Promise.all([
     getJson("data/news/expansion.json").catch(() => ({ items: [] })),
     getJson("data/betreiber.json").catch(() => ({ items: [] })),
-  ]).then(([exp, ops]) => { state.expansion = exp.items || []; state.operators = ops.items || []; render(); });
+  ]).then(([exp, ops]) => {
+    state.expansion = (exp.items || []).filter((n) => n.topic !== "Messen" && !EXPANSION_NOISE.test(n.title || ""));
+    state.operators = ops.items || [];
+    render();
+  });
 }
 
 const expansionFor = (ags) => (state.expansion || []).filter((n) => !n.kreise?.length || n.kreise.includes(ags));

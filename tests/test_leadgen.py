@@ -94,6 +94,10 @@ WEB_PAGES = {
 RSS_EXPANSION = b"""<?xml version="1.0"?><rss><channel>
 <item><title>Taco Bell kommt nach Sindelfingen - Kreiszeitung</title><link>https://example.com/taco</link>
 <source>Kreiszeitung</source><pubDate>Mon, 05 Oct 2026 08:00:00 GMT</pubDate></item>
+<item><title>AfD haelt naechsten Bundesparteitag in der Messe Stuttgart ab - LUDWIGSBURG24</title><link>https://example.com/afd</link>
+<source>LUDWIGSBURG24</source><pubDate>Tue, 08 Dec 2026 08:00:00 GMT</pubDate></item>
+<item><title>Vienna Comic Con | Messe Stuttgart uebernimmt ab 2027 - yougame.at</title><link>https://example.com/vcc</link>
+<source>yougame.at</source><pubDate>Thu, 26 Nov 2026 08:00:00 GMT</pubDate></item>
 </channel></rss>"""
 
 
@@ -465,6 +469,7 @@ class WebExportTest(unittest.TestCase):
         self.assertEqual(items[0]["title"], "Taco Bell kommt nach Sindelfingen")
         self.assertEqual(items[0]["kreise"], ["08115"])
         self.assertIn("Sindelfingen", items[0]["ort"])
+        self.assertEqual(len(items), 1)  # Politik und Messetermine sind keine Ansiedlung
 
     def test_new_in_bw_across_kreise(self):
         from leadgen.webexport import build_new_bw
