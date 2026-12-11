@@ -459,6 +459,7 @@ function foldActive(sec) {
 }
 
 function updateFoldDots() {
+  $("#company-search-active").hidden = !$("#text").value.trim();
   let active = 0;
   document.querySelectorAll("aside section[data-fold]").forEach((sec) => {
     const changed = !sec.hidden && foldActive(sec);

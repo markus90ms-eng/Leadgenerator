@@ -326,9 +326,10 @@ body.newbw-on[data-tab=new] #kreis, body.newbw-on[data-tab=new] #stand { opacity
 /* Suchleiste, Trefferliste und Branchenkalender */
 aside .search-fields label.check { margin-top: 10px; }
 #advanced-filters { border-top: 1px solid var(--line); padding-top: 8px; }
-#advanced-filters > summary, .exp-box > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+#company-search > summary, #advanced-filters > summary, .exp-box > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 #advanced-filters[open] > summary { margin-bottom: 8px; }
-#active-filter-count { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+#company-search input { margin-top: 6px; }
+#active-filter-count, #company-search-active { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
 
 .toolbar { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .toolbar .actions { flex-wrap: wrap; }
