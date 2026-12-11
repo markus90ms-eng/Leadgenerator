@@ -88,8 +88,10 @@
     </section>
 
     <section class="only-search only-new only-pipeline only-eigene search-fields">
-      <label for="text">Unternehmen suchen</label>
-      <input type="search" id="text" placeholder="Name, Ort oder Straße">
+      <details id="company-search">
+        <summary>Unternehmen suchen <span id="company-search-active" hidden>Aktiv</span></summary>
+        <input type="search" id="text" aria-label="Unternehmen suchen" placeholder="Name, Ort oder Straße">
+      </details>
       <label class="check only-search only-new"><input type="checkbox" id="need-contact"> Nur mit Kontaktmöglichkeit</label>
     </section>
 
