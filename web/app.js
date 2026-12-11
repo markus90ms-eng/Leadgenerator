@@ -460,7 +460,7 @@ function foldActive(sec) {
 
 // ---------- Hinweis, wenn Filter alle Treffer ausblenden ----------------------
 // Diese Felder blenden nichts aus (oder sind Einstellungen) – zählen nicht als Filter
-const NOT_A_FILTER = new Set(["kreis", "radius", "show-stroeer", "new-bw", "months", "group-collapse", "show-unsure", "show-hidden", "show-done", "sort-by"]);
+const NOT_A_FILTER = new Set(["kreis", "radius", "show-stroeer", "new-bw", "news-bw", "months", "group-collapse", "show-unsure", "show-hidden", "show-done", "sort-by"]);
 
 function filterControls() {
   return [...document.querySelectorAll("aside input, aside select")].filter((el) =>
@@ -599,6 +599,8 @@ async function init() {
 
   renderCats(true);
   initArea(); // mehrere Kreise, Neu in ganz BW – gebiet.js
+  $("#news-bw").checked = load("newsBw", false);
+  $("#news-bw").onchange = () => { store("newsBw", $("#news-bw").checked); render(); };
   $("#topics").innerHTML = Object.values(state.meta.topics).map((name) =>
     `<label><input type="checkbox" value="${esc(name)}" checked> ${esc(name)}</label>`).join("");
 
@@ -1080,27 +1082,66 @@ function save(lead, patch) {
   }
 }
 
+const newsBw = () => !!$("#news-bw")?.checked;
+
+// Alle Kreis-Meldungen nachladen (für "Ganz Baden-Württemberg")
+async function ensureAllNews() {
+  if (state.newsAllBusy) return;
+  const queue = state.meta.kreise.map((k) => k.ags).filter((a) => !state.newsData[a]);
+  if (!queue.length) return;
+  state.newsAllBusy = true;
+  message("Lade Meldungen aus ganz Baden-Württemberg …", true);
+  const work = async () => {
+    while (queue.length) {
+      const ags = queue.shift();
+      state.newsData[ags] = await getJson(`data/news/${ags}.json`).catch(() => ({ items: [] }));
+    }
+  };
+  await Promise.all([work(), work(), work(), work(), work(), work()]);
+  state.newsAllBusy = false;
+  message("");
+  if (state.tab === "news") render();
+}
+
+function newsItems() {
+  if (!newsBw()) {
+    const ags = $("#kreis").value;
+    return { all: (state.newsData[ags]?.items || []).map((n) => ({ ...n, _ags: ags })), loaded: !!state.newsData[ags] };
+  }
+  ensureAllNews();
+  const seen = new Set(), all = [];
+  for (const k of state.meta.kreise) {
+    for (const n of state.newsData[k.ags]?.items || []) {
+      if (seen.has(n.link)) continue;
+      seen.add(n.link);
+      all.push({ ...n, _ags: k.ags });
+    }
+  }
+  all.sort((x, y) => String(y.published || "").localeCompare(String(x.published || "")));
+  return { all, loaded: !state.newsAllBusy };
+}
+
 function renderNews() {
-  const ags = $("#kreis").value;
+  const ags = $("#kreis").value, bw = newsBw();
   const topics = new Set(selectedTopics());
-  const all = state.newsData[ags]?.items || [];
+  const { all, loaded } = newsItems();
   const items = all.filter((n) => topics.has(n.topic));
   updateMap([]);
   $("#summary").innerHTML = all.length
-    ? `<b>${items.length}</b> Meldungen der letzten 60 Tage zu Eröffnungen, Gründungen & Start-ups in ${esc(kreisName(ags))}`
-    : state.newsData[ags] ? "Keine Meldungen gefunden." : "";
+    ? `<b>${items.length}</b> Meldungen der letzten 60 Tage zu Eröffnungen, Gründungen & Start-ups in ${bw ? "ganz Baden-Württemberg" : esc(kreisName(ags))}`
+    : loaded ? "Keine Meldungen gefunden." : "";
   ensureExtraData();
-  $("#results").innerHTML = expansionNewsHtml(ags) + (items.length ? `<div class="news-list">${items.map((n, i) => `
+  $("#results").innerHTML = expansionNewsHtml(bw ? null : ags) + (items.length ? `<div class="news-list">${items.slice(0, bw ? 400 : items.length).map((n, i) => `
     <div class="news-item">
       <div>
         <a class="title" href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
-        <div class="meta"><span class="badge topic">${esc(n.topic)}</span> ${esc(n.ort)} · ${esc(n.source)} · ${fmtDate(n.published)}</div>
+        <div class="meta"><span class="badge topic">${esc(n.topic)}</span> ${esc(n.ort)}${bw ? ` <span class="sub">(${esc(kreisName(n._ags))})</span>` : ""} · ${esc(n.source)} · ${fmtDate(n.published)}</div>
       </div>
       <button data-news="${i}">${state.pipeline["news:" + n.link] ? "✓ In Pipeline" : "Als Lead merken"}</button>
     </div>`).join("")}</div>` : "");
   document.querySelectorAll("button[data-news]").forEach((b) => (b.onclick = () => {
     const n = items[+b.dataset.news];
-    save({ id: "news:" + n.link, name: n.title, category: "", kind: n.topic, kreis: ags, address: n.ort,
+    save({ id: "news:" + n.link, name: n.title, category: "", kind: n.topic, kreis: n._ags, address: n.ort,
       source_link: n.link, chain: 0 }, { status: "interessant" });
     b.textContent = "✓ In Pipeline";
   }));

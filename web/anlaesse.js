@@ -337,7 +337,7 @@ function expansionTeaser(ags) {
 }
 
 function expansionNewsHtml(ags) {
-  const items = expansionFor(ags);
+  const items = ags ? expansionFor(ags) : state.expansion || []; // ags = null: ganz BW
   if (!items.length) return "";
   return `<div class="exp-box"><b>🚀 Expansion &amp; Ansiedlungen</b> <span class="sub">Fachpresse, Franchise, Gemeinderat und neue Mieter – letzte 90 Tage, ${
     items.some((n) => n.kreise?.includes(ags)) ? "mit Bezug zu deinem Kreis zuerst" : "landesweit"}</span>
