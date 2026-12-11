@@ -200,6 +200,67 @@ def _address(lines, i, j):
     return out
 
 
+# Vertretungsberechtigte laut Impressum (Pflichtangabe nach § 5 DDG) – nur Name und Rolle
+_PERSON_ROLE = re.compile(
+    r"(Gesch(?:ä|ae)ftsf(?:ü|ue)hr(?:er(?:in)?|ung)|Inhaber(?:in)?|Vorstand|Vorsitzende[rn]?|"
+    r"vertreten\s+durch(?:\s+(?:den|die|das)\s+(?:Gesch(?:ä|ae)ftsf(?:ü|ue)hrer(?:in)?|Inhaber(?:in)?|Vorstand))?|"
+    r"vertretungsberechtigte[rn]?\s+(?:Gesch(?:ä|ae)ftsf(?:ü|ue)hrer(?:in)?|Person(?:en)?))"
+    r"\s*(?:\(in\))?\s*[:\-–]?\s*", re.I)
+_TITLE = re.compile(r"^(?:Dr|Prof|Dipl\.-\w+|Dipl|Ing|med|rer|nat|h\.c)\.?$", re.I)
+_PARTICLE = {"von", "van", "de", "zu", "der", "den"}
+_CAP_WORD = re.compile(r"^[A-ZÄÖÜ][a-zäöüß]+(?:-[A-ZÄÖÜ][a-zäöüß]+)?$")
+# Wörter, die nach einem Namen im Impressum folgen und nicht mehr dazugehören
+_STOP_WORD = re.compile(r"^(Registergericht|Amtsgericht|Handelsregister|Register|Telefon|Tel|Fax|Telefax|E|Mail|E-Mail|"
+                        r"Email|Kontakt|Anschrift|Postanschrift|Sitz|Steuer\w*|Umsatzsteuer\w*|USt\w*|HRB|HRA|Internet|Web|"
+                        r"Verantwortlich\w*|Inhalt\w*|Aufsichtsbehörde|Vorsitzende\w*|Geschäftsf\w*|Inhaber\w*|Vorstand\w*)$", re.I)
+
+
+def _person_name(part):
+    """Titel + 2–3 großgeschriebene Namensteile; bricht vor Folgewörtern wie 'Telefon' ab."""
+    words, names = [], 0
+    for w in re.findall(r"[^\s()]+", part):
+        w = w.strip(",;:")
+        if re.match(r"^(GmbH|gGmbH|mbH|AG|KG|KGaA|UG|SE|OHG|GbR|eG|e\.V\.?|Co\.?|Verwaltungs\w*|Holding)$", w, re.I):
+            return ""  # Firma statt Person (z. B. "vertreten durch Kaiser Verwaltungs GmbH")
+        if not w or _STOP_WORD.match(w):
+            break
+        if _TITLE.match(w) and not names:
+            words.append(w if w.endswith(".") else w + ".")
+        elif w.lower() in _PARTICLE and names:
+            words.append(w.lower())
+        elif _CAP_WORD.match(w):
+            words.append(w)
+            names += 1
+            if names == 3:
+                break
+        else:
+            break
+    while words and words[-1] in _PARTICLE:
+        words.pop()
+    return " ".join(words) if names >= 2 else ""
+
+
+def contact_persons(text, limit=2):
+    """'Geschäftsführer: Max Muster, Erika Beispiel' -> [('Max Muster', 'Geschäftsführung'), …]"""
+    out = []
+    for m in _PERSON_ROLE.finditer(text or ""):
+        word = m.group(1).lower()
+        role = ("Inhaber" if word.startswith("inhaber") else "Vorstand" if word.startswith(("vorstand", "vorsitz"))
+                else "Geschäftsführung")
+        rest = text[m.end():m.end() + 160]
+        for part in re.split(r"\s*(?:,|;|\(|\bund\b|&|/)\s*", rest)[:3]:
+            name = _person_name(part)
+            if not name:
+                if part.strip().lower().startswith(("vorsitz", "sprecher")):
+                    continue
+                break
+            if name not in [x[0] for x in out]:
+                out.append((name, role))
+            if len(out) >= limit:
+                return out
+    return out
+
+
 def impressum_data(page, domain=""):
     """Firmierung, Anschrift, Telefon und Registereintrag aus dem Impressum (nur Firmendaten).
 
@@ -235,6 +296,9 @@ def impressum_data(page, domain=""):
             streets = _STREET_WORD.findall(text[max(0, m.start() - 80):m.start()])
             if streets:
                 out["s"] = re.sub(r"\s+", " ", streets[-1]).strip()
+    persons = contact_persons(text)
+    if persons:
+        out["gf"] = [list(x) for x in persons]
     reg = _REGISTER.search(text)
     if reg:
         court = _COURT_NAME.search(text)

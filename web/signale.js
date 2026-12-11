@@ -74,7 +74,16 @@ function lookupLinks(l) {
   const ort = l.city || (l.address || "").replace(/^.*\d{5}\s*/, "") || "";
   const q = encodeURIComponent;
   return `<a class="ib" href="https://www.google.com/search?q=${q(`site:northdata.de "${l.name}" ${ort}`)}" target="_blank" rel="noopener" title="Umsatz, Mitarbeiter, Kapital bei North Data">📊 North Data</a>`
-    + `<a class="ib" href="https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=1&was=${q(l.name)}&wo=${q(ort)}" target="_blank" rel="noopener" title="Offene Stellen in der Jobbörse">💼 Jobs</a>`;
+    + `<a class="ib" href="https://www.arbeitsagentur.de/jobsuche/suche?angebotsart=1&was=${q(l.name)}&wo=${q(ort)}" target="_blank" rel="noopener" title="Offene Stellen in der Jobbörse">💼 Jobs</a>`
+    + `<a class="ib" href="${linkedinUrl(l)}" target="_blank" rel="noopener" title="LinkedIn-Personensuche mit deinem eigenen Konto öffnen"><span class="li-logo">in</span> LinkedIn</a>`;
+}
+
+// LinkedIn-Personensuche (öffnet LinkedIn im Browser, kein automatischer Abruf)
+function linkedinUrl(l) {
+  const firm = (l.ws?.imp?.f || l.name || "").replace(/\s+(GmbH|AG|KG|UG|e\.\s?K\.?|GmbH\s*&\s*Co\.?\s*KG)\b.*$/i, "").trim();
+  const person = l.ws?.imp?.gf?.[0]?.[0];
+  const words = person ? `${person} ${firm}` : `${firm} (Geschäftsführer OR Inhaber OR Marketing)`;
+  return `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(words)}`;
 }
 
 // ---------- Mail (Outlook) ------------------------------------------------
@@ -273,7 +282,8 @@ function collapseGroups(rows) {
 }
 
 // ---------- Impressum ------------------------------------------------------
-const impressumText = (imp) => [imp.f, imp.s, [imp.p, imp.o].filter(Boolean).join(" "), imp.t ? `Tel. ${imp.t}` : "", imp.r]
+const impressumText = (imp) => [imp.f, imp.s, [imp.p, imp.o].filter(Boolean).join(" "), imp.t ? `Tel. ${imp.t}` : "", imp.r,
+  imp.gf?.length ? imp.gf.map(([n, r]) => `${r}: ${n}`).join(", ") : ""]
   .filter(Boolean).join(", ");
 
 function impressumBadge(l) {

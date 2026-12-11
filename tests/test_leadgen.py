@@ -508,6 +508,19 @@ class WebExportTest(unittest.TestCase):
         self.assertEqual((ops[0]["f"], ops[0]["n"], ops[0]["marken"], ops[0]["kreise"]),
                          ("Schaal Gastro GmbH", 3, 2, {"08115": 2, "08111": 1}))
 
+    def test_impressum_contact_persons(self):
+        cp = webcheck.contact_persons
+        self.assertEqual(cp("Geschäftsführer: Max Muster, Erika Beispiel Registergericht: Amtsgericht Stuttgart"),
+                         [("Max Muster", "Geschäftsführung"), ("Erika Beispiel", "Geschäftsführung")])
+        self.assertEqual(cp("Vertreten durch den Geschäftsführer Dr. Hans-Peter Müller HRB 12345"),
+                         [("Dr. Hans-Peter Müller", "Geschäftsführung")])
+        self.assertEqual(cp("Inhaberin: Anna Schmidt Telefon 0711 1234"), [("Anna Schmidt", "Inhaber")])
+        self.assertEqual(cp("vertreten durch: Kaiser Verwaltungs GmbH, diese vertreten durch Stefan Kaiser"),
+                         [("Stefan Kaiser", "Geschäftsführung")])
+        self.assertEqual(cp("Geschäftsführung: Muster GmbH Verwaltung"), [])
+        imp = webcheck.impressum_data("<p>Bäckerei Maier GmbH<br>Hauptstraße 3<br>70173 Stuttgart</p><p>Geschäftsführer: Karl Maier</p>")
+        self.assertEqual(imp["gf"], [["Karl Maier", "Geschäftsführung"]])
+
     def test_webcheck_founding_year(self):
         self.assertEqual(webcheck.founding_year("Ihr Malerbetrieb seit 1977 in Böblingen", 2026), 1977)
         self.assertEqual(webcheck.founding_year("Gegründet im Jahr 1951. Neue Filiale seit 2021", 2026), 1951)

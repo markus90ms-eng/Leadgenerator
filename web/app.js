@@ -323,6 +323,7 @@ function fundamentPrompt(l, crm = null) {
   const data = {
     unternehmen: short(l.name), branche: short(catName(l.category)), standort: short(l.address || leadCity(l)),
     website: website || "unbekannt", leadgenerator_score: Number.isFinite(l.score) ? l.score : "unbekannt",
+    ansprechpartner_laut_impressum: (l.ws?.imp?.gf || []).map(([n, r]) => `${short(n, 60)} (${short(r, 30)})`),
     groesse_geschaetzt: short(l.size, 20) || "unbekannt", standorte_gleiche_website: l.st >= 2 ? l.st : "unbekannt", signale: signals,
     werbetraeger_im_gefilterten_umkreis: l.near ? {
       radius_m: Number($("#radius")?.value) || "unbekannt", anzahl: l.near.count, naechste_entfernung_m: l.near.nearest?.dist ?? "unbekannt",
@@ -985,7 +986,9 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     impressumBadge(l),
   ].join("");
   const site = l.website && /^https?:\/\//i.test(l.website) ? l.website : l.website ? "https://" + l.website : "";
+  const people = (l.ws?.imp?.gf || []).map(([n, r]) => `<div class="person" title="${esc(n)} – ${esc(r)} laut Impressum">👤 ${esc(n)} <span class="sub">${esc(r)}</span></div>`).join("");
   const contact = [
+    people,
     l.phone ? `<a href="tel:${esc(l.phone.replace(/[^\d+]/g, ""))}">☎ ${esc(fmtPhone(l.phone))}</a>` : "",
     l.email ? `<a href="mailto:${esc(l.email)}" data-mail="${esc(l.id)}" title="Mail mit Vorlage in Outlook verfassen">✉ ${esc(l.email)}</a>` : "",
     site ? `<a href="${esc(site)}" target="_blank" rel="noopener">🌐 ${esc(l.website.replace(/^https?:\/\/(www\.)?/, ""))}</a>` : "",

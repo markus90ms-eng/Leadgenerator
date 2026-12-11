@@ -503,3 +503,7 @@ aside section.filter-on > .fold-head .fold-arrow::before { color: #a8470b; }
 .tr-col > .tr-card { margin-bottom: 0; }
 @media (max-width: 1100px) { .tr-cards { grid-template-columns: 1fr; } }
 .tr-col > .tr-card { align-self: stretch; }
+td.contact .person { font-weight: 600; color: var(--navy); white-space: nowrap; max-width: 190px; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+td.contact .person .sub { font-weight: 400; font-size: 11px; }
+td.contact .person .sub { display: block; }
+.li-logo { display: inline-block; font: 700 10px/14px system-ui, sans-serif; width: 14px; text-align: center; border-radius: 3px; background: #0a66c2; color: #fff; margin-right: 2px; }
