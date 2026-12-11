@@ -491,3 +491,9 @@ aside section.filter-on > .fold-head .fold-arrow::before { color: #a8470b; }
 .tr-card { break-inside: avoid; margin-bottom: 14px; display: block; }
 .tr-card > summary h4 { margin: 0; }
 .tr-card[open] > summary { margin-bottom: 10px; }
+
+/* Trefferliste: Spaltenköpfe bleiben stehen, nur die Zeilen scrollen */
+@media (min-width: 861px) {
+  .table-wrap { max-height: calc(100vh - var(--head-h, 64px) - 24px); overflow: auto; overscroll-behavior: auto; }
+  .table-wrap thead th { position: sticky; top: 0; z-index: 3; box-shadow: inset 0 -2px 0 var(--line); }
+}

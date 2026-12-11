@@ -1236,4 +1236,9 @@ async function loadBackup(e) {
   e.target.value = "";
 }
 
+// Höhe der Kopfzeile für die feste Tabellen-Kopfzeile (CSS-Variable --head-h)
+const headEl = document.querySelector("header");
+if (headEl && window.ResizeObserver) {
+  new ResizeObserver(() => document.documentElement.style.setProperty("--head-h", `${headEl.offsetHeight}px`)).observe(headEl);
+}
 init();
