@@ -64,7 +64,8 @@ function renderMessen() {
     <ul>${events.map((event) => `<li class="messe-event">
       <div class="messe-date">${messeDate.formatRange(new Date(event.start), new Date(event.end))}</div>
       <div><h3>${esc(event.name)}</h3><span>${esc(event.city)} · ${esc(event.topic)}</span></div>
-      <a href="${esc(event.url)}" target="_blank" rel="noopener" aria-label="Veranstalter für ${esc(event.name)}">Zum Veranstalter ↗</a>
+      ${event.exhibitors ? `<a class="messe-exhibitors" href="${esc(event.exhibitors)}" target="_blank" rel="noopener" aria-label="Aussteller für ${esc(event.name)}">Aussteller ↗</a>` : ""}
+      <a class="messe-organizer" href="${esc(event.url)}" target="_blank" rel="noopener" aria-label="Veranstalter für ${esc(event.name)}">Zum Veranstalter ↗</a>
     </li>`).join("")}</ul>
   </section>`).join("");
 }
