@@ -485,13 +485,13 @@ class WebExportTest(unittest.TestCase):
         ]
         neu = build_new_bw(rows, "2026-12-10")
         ids = [r["id"] for r in neu["items"]]
-        self.assertEqual(ids, ["osm:8", "osm:1", "osm:5", "osm:4"])  # neueste zuerst, ohne Bestand und unsichere
+        # Nur echte Neugründungen: Taco Bell (Marke neu in BW) und Startup (Eröffnungsdatum).
+        # Bäckerei Maier und die neue McDonald's-Filiale sind nur "neu im Scan" -> nicht dabei.
+        self.assertEqual(ids, ["osm:1", "osm:4"])
         by = {r["id"]: r for r in neu["items"]}
         self.assertEqual(by["osm:1"]["kreis"], "08115")
         self.assertEqual(by["osm:1"].get("nb"), 1)   # einziger Standort in BW -> neu nach BW gekommen
-        self.assertIsNone(by["osm:5"].get("nb"))     # McDonald's gab es schon
-        self.assertIsNone(by["osm:4"].get("nb"))     # keine Marke
-        self.assertIsNone(by["osm:8"].get("nb"))     # nur Name im Brand-Feld, keine bekannte Kette
+        self.assertIsNone(by["osm:4"].get("nb"))     # keine Marke, aber Eröffnungsdatum
 
     def test_build_operators_across_brands(self):
         from leadgen.webexport import build_operators

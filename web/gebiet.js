@@ -1,5 +1,13 @@
 // Landesweite Neugründungen aus data/neu.json.
 
+// Echte Neugründung: Eröffnungsdatum im Zeitraum oder Marke ganz neu in BW.
+// "Neu eingetragen" und "Neu im Scan" allein zählen nicht (oft nur ein Datenimport).
+function isFounding(l, since) {
+  if (l.start_date && l.start_date >= since) return true;
+  return !!(l.nb || nbIds().has(l.id)) && !!newReason(l, since);
+}
+const nbIds = () => state.newBw?.nbIds || new Set();
+
 const newBwView = () => state.tab === "new" && !!$("#new-bw")?.checked;
 function initArea() {
   const bw = $("#new-bw");
@@ -32,10 +40,12 @@ async function ensureNewBw() {
   } catch (_) {
     state.newBw = { items: [], missing: true };
   }
+  state.newBw.nbIds = new Set(state.newBw.items.filter((l) => l.nb).map((l) => l.id));
   state.newBwBusy = false;
   message("");
   renderCats();
   render();
+  if (!newBwView()) return; // Kreisansicht braucht nur die "neu in BW"-Kennung
   // Ströer-Flächen der betroffenen Kreise im Hintergrund nachladen („Ströer im Umkreis“)
   const queue = [...new Set(state.newBw.items.map((l) => l.kreis))].filter((a) => a && !state.stroeerData[a]);
   const work = async () => {
@@ -54,7 +64,7 @@ function areaRows() {
   if (newBwView()) {
     if (!state.newBw) { ensureNewBw(); return []; }
     const since = monthsAgo(+$("#months").value), cats = new Set(selectedCats());
-    return state.newBw.items.filter((l) => cats.has(l.category) && newReason(l, since)).map((l) => enrich(l, since));
+    return state.newBw.items.filter((l) => cats.has(l.category) && isFounding(l, since)).map((l) => enrich(l, since));
   }
   return null;
 }
@@ -74,13 +84,15 @@ function areaSummary(all, rows) {
     + (doneCount(all) && !$("#show-done").checked ? ` · ${doneCount(all)} in deiner Pipeline` : "");
 }
 
-// Kopf über der Liste „Neu in ganz BW“: angekündigte Ansiedlungen (Expansions-Radar, Gemeinderat)
+// Kopf über der Neugründungs-Liste: angekündigte Ansiedlungen (Expansions-Radar)
 function newBwHead() {
-  if (!newBwView()) return "";
+  if (state.tab !== "new") return "";
   ensureExtraData();
-  const items = (state.expansion || []).slice(0, 6);
+  const items = (state.expansion || []).slice(0, 8);
   if (!items.length) return "";
-  return `<details class="exp-box"><summary>Angekündigte Standorte in Baden-Württemberg</summary>
+  const all = (state.expansion || []).length;
+  return `<details class="exp-box" open><summary>🚀 Kommt bald nach Baden-Württemberg <span class="sub">(Fachpresse &amp; Ankündigungen)</span></summary>
     ${items.map((n) => `<div class="exp-item"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
-      <span class="sub"> · ${esc(n.ort || "Baden-Württemberg")} · ${esc(n.source)} · ${fmtDate(n.published)}</span>${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}</div>`).join("")}</details>`;
+      <span class="sub"> · ${esc(n.ort || "Baden-Württemberg")} · ${esc(n.source)} · ${fmtDate(n.published)}</span>${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}</div>`).join("")}
+    ${all > 8 ? `<a href="#" id="exp-more" class="small">alle ${all} im News-Radar →</a>` : ""}</details>`;
 }

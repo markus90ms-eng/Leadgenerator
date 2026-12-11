@@ -817,6 +817,7 @@ function currentRows() {
   }
   const area = areaRows(); // mehrere Kreise oder ganz BW – gebiet.js
   if (area) return area;
+  if (state.tab === "new") ensureNewBw(); // liefert "neu in BW" auch für die Kreisansicht
   const data = state.kreisData[$("#kreis").value];
   if (!data) return [];
   const since = monthsAgo(state.tab === "new" ? +$("#months").value : 12);
@@ -824,8 +825,10 @@ function currentRows() {
   const rows = [];
   for (const l of showUnsure() ? [...data.leads, ...(data.unsure || [])] : data.leads) {
     if (!cats.has(l.category)) continue;
-    if (state.tab === "new" && !newReason(l, since)) continue;
-    rows.push(enrich(l, since));
+    if (state.tab === "new" && !isFounding(l, since)) continue;
+    const r = enrich(l, since);
+    if (state.tab === "new" && !r.nb && nbIds().has(l.id)) r.nb = 1;
+    rows.push(r);
   }
   return rows;
 }
@@ -966,7 +969,7 @@ function addressHtml(address) {
 
 function rowHtml(l, ownIds = ownMatchIds()) {
   const badges = [
-    l.new_reason ? `<span class="badge ${l.new_reason === "Neu im Scan" ? "fresh" : "new"}">${esc(l.new_reason)}${l.start_date ? " " + fmtDate(l.start_date) : l.new_reason === "Neu im Scan" ? " " + fmtDate(l.first_seen) : ""}</span>` : "",
+    l.new_reason && !(l.nb && l.new_reason !== "Neueröffnung") ? `<span class="badge ${l.new_reason === "Neu im Scan" ? "fresh" : "new"}">${esc(l.new_reason)}${l.start_date ? " " + fmtDate(l.start_date) : l.new_reason === "Neu im Scan" ? " " + fmtDate(l.first_seen) : ""}</span>` : "",
     occasionBadges(l), // eigene Zeile direkt unter "Neu im Scan"
     l.photo ? `<span class="badge foto">Eigenes Foto${l.created ? " " + fmtDate(l.created) : ""}</span>` : "",
     l.nb ? `<span class="badge newbw" title="Laut Scan der erste und einzige Standort dieser Marke in Baden-Württemberg – kommt gerade neu ins Land">🆕 neu in BW</span>` : "",

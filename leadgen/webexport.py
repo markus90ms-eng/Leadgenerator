@@ -419,7 +419,7 @@ def new_since(row, since):
 
 
 def build_new_bw(all_rows, today, months=12, limit=80000):
-    """Neugründungen und neue Filialen aus ganz BW in einer Liste (unabhängig vom gewählten Kreis).
+    """Neugründungen aus ganz BW in einer Liste (unabhängig vom gewählten Kreis).
 
     Deckt die letzten 12 Monate lückenlos ab (limit ist nur eine Sicherung).
     nb = 1: bekannte Marke (Wikidata), deren Standorte in BW alle neu sind – kommt gerade erst nach Baden-Württemberg.
@@ -446,7 +446,10 @@ def build_new_bw(all_rows, today, months=12, limit=80000):
     for _, key, row in items[:limit]:
         if key in known and total[key] == fresh[key]:
             row["nb"] = 1
-        out.append(row)
+        # Nur echte Neugründungen: Eröffnungsdatum im Zeitraum oder Marke ganz neu in BW.
+        # "Neu eingetragen"/"Neu im Scan" allein ist oft nur ein Datenimport.
+        if row.get("nb") or (row.get("start_date") or "") >= since:
+            out.append(row)
     if len(items) > limit:
         print(f"Neu in BW: {len(items)} Betriebe, nur die neuesten {limit} übernommen", flush=True)
     return {"updated": today, "since": since, "months": months, "items": out}
