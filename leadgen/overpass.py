@@ -118,6 +118,7 @@ def element_to_lead(el, ags):
         "opening_hours": tags.get("opening_hours", ""),
         "chain": bool(tags.get("brand") or tags.get("brand:wikidata")),
         "brand": tags.get("brand", ""),
+        "wd": bool(tags.get("brand:wikidata")),  # echte Marke (Wikidata) – nicht nur ein Name im Brand-Feld
         "lat": lat,
         "lon": lon,
         "start_date": _parse_date(tags.get("start_date") or tags.get("opening_date")),

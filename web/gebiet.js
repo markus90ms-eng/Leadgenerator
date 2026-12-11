@@ -5,12 +5,22 @@ function initArea() {
   const bw = $("#new-bw");
   bw.checked = load("newBw", true);
   document.body.classList.toggle("newbw-on", bw.checked);
+  syncMonths();
   bw.onchange = () => {
     store("newBw", bw.checked);
     document.body.classList.toggle("newbw-on", bw.checked);
+    syncMonths();
     state.limit = 200;
     if (!bw.checked) loadKreis(); else { renderCats(); render(); }
   };
+}
+
+// Landesweite Liste deckt 12 Monate lückenlos ab – 24 Monate nur für einen einzelnen Kreis
+function syncMonths() {
+  const bw = $("#new-bw").checked, opt = $("#months option[value='24']");
+  if (!opt) return;
+  opt.hidden = opt.disabled = bw;
+  if (bw && $("#months").value === "24") $("#months").value = "12";
 }
 
 async function ensureNewBw() {

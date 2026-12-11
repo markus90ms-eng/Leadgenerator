@@ -96,6 +96,7 @@ def place_to_lead(row):
     street = (address.get("freeform") or "").strip()
     city = (address.get("locality") or "").strip()
     brand = ((row.get("brand") or {}).get("names") or {}).get("primary") or ""
+    brand_wd = bool((row.get("brand") or {}).get("wikidata"))
     return {
         "id": "ov:" + row["id"].replace("-", "")[:16],
         "name": name,
@@ -108,6 +109,7 @@ def place_to_lead(row):
         "website": website,
         "chain": bool(brand),
         "brand": brand,
+        "wd": brand_wd,
         "lat": bbox.get("ymin"),
         "lon": bbox.get("xmin"),
         "unsure": confidence < SURE,
@@ -229,7 +231,7 @@ def merge(primary, extra, contact_radius=300, name_radius=150):
             index(lead)
             continue
         dupes += 1
-        for key in ("phone", "website", "email", "address", "city"):
+        for key in ("phone", "website", "email", "address", "city", "brand", "wd"):
             if not match.get(key) and lead.get(key):
                 match[key] = lead[key]
         candidate = CATEGORIES.get(lead.get("category"))

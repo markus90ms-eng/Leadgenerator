@@ -42,6 +42,8 @@ def compact(lead):
         out["u"] = 1  # unsicherer Eintrag (Overture, geringe Konfidenz)
     if lead.get("operator_type") or lead.get("pt"):
         out["pt"] = lead.get("operator_type") or lead.get("pt")
+    if lead.get("wd"):
+        out["wd"] = 1  # Marke mit Wikidata-Eintrag (bekannte Kette/Franchise)
     for key in ("rf", "st", "ws", "grp", "go", "gn", "gz", "gzk"):  # Rechtsform, Standorte, Website-Signale, Gruppe
         if lead.get(key):
             out[key] = lead[key]
@@ -411,12 +413,14 @@ def new_since(row, since):
     return ""
 
 
-def build_new_bw(all_rows, today, months=24, limit=30000):
+def build_new_bw(all_rows, today, months=12, limit=80000):
     """Neugründungen und neue Filialen aus ganz BW in einer Liste (unabhängig vom gewählten Kreis).
 
-    nb = 1: Marke/Kette, deren Standorte in BW alle neu sind – kommt gerade erst nach Baden-Württemberg."""
+    Deckt die letzten 12 Monate lückenlos ab (limit ist nur eine Sicherung).
+    nb = 1: bekannte Marke (Wikidata), deren Standorte in BW alle neu sind – kommt gerade erst nach Baden-Württemberg.
+    Einzelbetriebe, die in OSM nur einen Markennamen tragen, zählen nicht."""
     since = (date.fromisoformat(today) - timedelta(days=months * 31)).isoformat()
-    total, fresh, items = Counter(), Counter(), []
+    total, fresh, known, items = Counter(), Counter(), set(), []
     for ags, rows in all_rows:
         for row in rows:
             if row.get("u") or not row.get("id"):
@@ -424,6 +428,8 @@ def build_new_bw(all_rows, today, months=24, limit=30000):
             key = (row.get("brand") or (row.get("grp") if row.get("chain") else "") or "").strip().lower()
             if key:
                 total[key] += 1
+                if row.get("wd"):
+                    known.add(key)
             seen = new_since(row, since)
             if not seen:
                 continue
@@ -433,10 +439,12 @@ def build_new_bw(all_rows, today, months=24, limit=30000):
     items.sort(key=lambda x: x[0], reverse=True)
     out = []
     for _, key, row in items[:limit]:
-        if key and total[key] == fresh[key]:
+        if key in known and total[key] == fresh[key]:
             row["nb"] = 1
         out.append(row)
-    return {"updated": today, "since": since, "items": out}
+    if len(items) > limit:
+        print(f"Neu in BW: {len(items)} Betriebe, nur die neuesten {limit} übernommen", flush=True)
+    return {"updated": today, "since": since, "months": months, "items": out}
 
 
 def keep_previous(ags, out, previous):
