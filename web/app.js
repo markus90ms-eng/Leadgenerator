@@ -527,6 +527,7 @@ async function init() {
   initEigene();
   initMail();
   initFolds();
+  initMessen();
   $("#trends-panel").addEventListener("toggle", renderTrends);
   await detectRole(); // Kollege (nur Firmensuche) oder Inhaber – rollen.js
   try {
@@ -612,7 +613,7 @@ async function init() {
   }));
 
   const startTab = document.body.classList.contains("app") ? "eigene" : location.hash.slice(1); // App: nur Eigene Leads
-  switchTab(["eigene", "search", "new", "news", "pipeline", "sfonly"].includes(startTab) ? startTab : "search");
+  switchTab(["eigene", "search", "new", "news", "messen", "pipeline", "sfonly"].includes(startTab) ? startTab : "search");
   if (!document.body.classList.contains("app")) loadKreis(); // App: keine Firmenliste laden (spart Speicher)
 }
 
@@ -695,9 +696,11 @@ function switchTab(tab) {
   document.querySelectorAll("aside [class*='only-']").forEach((el) => {
     el.hidden = !el.classList.contains("only-" + tab);
   });
-  $("#sort-by").hidden = tab === "news" || tab === "sfonly";
-  $("#export").hidden = tab === "news" || tab === "sfonly";
-  $("#toggle-map").hidden = tab === "news" || tab === "sfonly";
+  const companyList = !["news", "messen", "sfonly"].includes(tab);
+  $("#sort-by").hidden = !companyList;
+  $("#export").hidden = !companyList;
+  $("#toggle-map").hidden = !companyList;
+  $("#messe-filters").hidden = tab !== "messen";
   if (tab === "sfonly" && $("#map")) $("#map").hidden = true;
   $("#pipe-tabs").hidden = tab !== "pipeline";
   renderQueue();
@@ -815,6 +818,7 @@ function render() {
   updateFoldDots();
   renderTrends();
   $("#sort-by").value = state.sort.key;
+  if (state.tab === "messen") return renderMessen();
   if (state.tab === "news") return renderNews();
   if (state.tab === "sfonly") return sfsOnlyRender();
   const all = currentRows();

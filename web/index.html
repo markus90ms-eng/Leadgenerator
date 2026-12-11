@@ -22,6 +22,7 @@
     <button data-tab="search" class="active">Firmensuche</button>
     <button data-tab="new">Neugründungen</button>
     <button data-tab="news">News-Radar</button>
+    <button data-tab="messen">Messekalender</button>
     <button data-tab="pipeline">Meine Pipeline</button>
     <button data-tab="sfonly" title="Accounts aus dem Salesforce-Bestandsscan, zu denen es keinen Betrieb in der Firmensuche gibt">Nur in Salesforce</button>
   </nav>
@@ -261,6 +262,10 @@
       <summary>Branchenkalender &amp; Werbeanlässe</summary>
       <div id="trends-content"></div>
     </details>
+    <section id="messe-filters" hidden aria-label="Messen filtern">
+      <label>Suche <input type="search" id="messe-text" placeholder="Messename, Ort oder Thema"></label>
+      <label>Messestadt <select id="messe-city"><option value="">Alle Städte</option></select></label>
+    </section>
     <div id="map" hidden></div>
     <div id="pipe-tabs" class="pipe-tabs"></div>
     <div id="status-msg" hidden></div>
@@ -309,6 +314,7 @@
 <script src="eigene.js"></script>
 <script src="anlaesse.js"></script>
 <script src="gebiet.js"></script>
+<script src="messen.js"></script>
 <script src="app.js"></script>
 <script src="sfscan.js"></script>
 <script src="sync.js"></script>
