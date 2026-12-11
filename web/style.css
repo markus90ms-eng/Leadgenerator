@@ -389,3 +389,56 @@ body[data-tab=messen] .toolbar .actions { display: none; }
 .messe-exhibitor-table { overflow: auto; max-height: 360px; border: 1px solid var(--line); border-radius: 6px; }
 .messe-exhibitor-table th { cursor: auto; }
 .messe-exhibitor-search { max-width: 360px; margin-bottom: 8px; }
+
+/* ===== Ströer CI: Navy #08204A + Orange #EB690B ===== */
+:root {
+  --navy: #08204a; --navy-2: #12336e; --orange: #eb690b; --orange-2: #d45c06; --orange-soft: #fdeee3;
+  --bg: #e9edf3; --panel: #ffffff; --text: #0f1b33; --muted: #5d6a82; --line: #e1e5ec;
+  --accent: #08204a; --accent-soft: #e7ebf3;
+}
+body { accent-color: var(--navy); }
+header { background: var(--navy); border-bottom: 3px solid var(--orange); }
+h1 { color: #fff; font-weight: 800; letter-spacing: .02em; }
+h1 span { color: #aab6cc; font-weight: 500; }
+#tabs button { color: #c9d2e2; border-radius: 0; padding: 8px 12px 6px; border-bottom: 3px solid transparent; }
+#tabs button:hover { color: #fff; }
+#tabs button.active { background: none; color: #fff; border-bottom-color: var(--orange); }
+a { color: var(--navy-2); }
+a:hover { color: var(--orange-2); }
+button:hover { border-color: var(--navy); }
+button.primary { background: var(--orange); border-color: var(--orange); }
+button.primary:hover { background: var(--orange-2); }
+aside label, .fold-toggle, details.trends summary, td.name { color: var(--navy); }
+.fold-toggle:hover { color: var(--orange-2); }
+.fold-dot { background: var(--orange); }
+th { background: #f6f7fa; color: var(--navy); border-bottom: 2px solid var(--line); }
+.table-wrap tr:hover td { background: #fafbfd; }
+td.contact a { text-decoration: none; }
+td.contact a:hover { text-decoration: underline; }
+/* Abzeichen: Navy = Info, Orange = Anlass/neu, Grau = Hinweis */
+.badge { border-radius: 4px; }
+.badge.new, .badge.newbw { background: var(--orange-soft); color: #a8470b; }
+.badge.newbw { background: var(--orange); color: #fff; }
+.badge.fresh { background: var(--navy); color: #fff; }
+.badge.season, .badge.jubi, .badge.topic { background: #eef1f7; color: var(--navy-2); }
+.badge.season.urgent { background: var(--orange-soft); color: #a8470b; }
+.badge.chain, .badge.pt, .badge.franchise, .badge.foto, .badge.imp, .badge.digital, .badge.classic { background: #f0f2f6; color: #4f5b73; }
+#status-msg.loading { background: var(--accent-soft); color: var(--navy); }
+/* Hintergrund: kühles Grau-Blau, Karten weiß mit weichem Schatten statt Rahmen */
+body { background: linear-gradient(180deg, #dfe5ee 0, var(--bg) 260px) no-repeat, var(--bg); }
+aside, .toolbar, .table-wrap, .empty, #trends-panel, .news-item { border-color: transparent; box-shadow: 0 1px 2px rgba(8,32,74,.06), 0 4px 14px rgba(8,32,74,.06); }
+/* Aktiver Filter: ganze Kopfzeile orange markiert statt nur Punkt */
+aside section.filter-on > .fold-head,
+#advanced-filters.filter-on > summary,
+#company-search > summary[data-active] {
+  background: var(--orange-soft); border-left: 3px solid var(--orange);
+  border-radius: 4px; padding-left: 8px; padding-right: 6px; margin-left: -11px; }
+aside section.filter-on > .fold-head .fold-toggle,
+aside section.filter-on > .fold-head .fold-arrow::before,
+#advanced-filters.filter-on > summary { color: #a8470b; }
+#active-filter-count { background: var(--orange); color: #fff; font-weight: 700; }
+/* Knöpfe unverändert (bisheriges Blau) */
+.ib.p { background: #0b5cad; border-color: #0b5cad; color: #fff; }
+.ib.m { background: #e6effa; color: #0b5cad; border-color: #0b5cad; }
+.ib:hover { border-color: #0b5cad; color: #0b5cad; }
+.ib.p:hover { color: #fff; }
