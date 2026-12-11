@@ -374,3 +374,13 @@ body[data-tab=messen] .toolbar .actions { display: none; }
   .messe-event { grid-template-columns: 1fr; gap: 4px; }
   .messe-organizer { grid-column: auto; }
 }
+
+.messe-exhibitor-actions { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.messe-exhibitor-toggle { padding: 2px 6px; color: var(--accent); }
+.messe-exhibitor-toggle::before { content: "▸"; }
+.messe-exhibitor-toggle[aria-expanded=true]::before { content: "▾"; }
+.messe-exhibitor-panel { grid-column: 1 / -1; min-width: 0; }
+.messe-exhibitor-caption { color: var(--muted); margin: 0 0 8px; }
+.messe-exhibitor-table { overflow: auto; max-height: 360px; border: 1px solid var(--line); border-radius: 6px; }
+.messe-exhibitor-table th { cursor: auto; }
+.messe-exhibitor-search { max-width: 360px; margin-bottom: 8px; }

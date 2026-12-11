@@ -6,7 +6,8 @@
     "start": "2027-01-16",
     "end": "2027-01-24",
     "url": "https://www.messe-stuttgart.de/cmt/",
-    "exhibitors": "https://www.messe-stuttgart.de/cmt/ausstellung/unternehmen-produkte/ausstellerverzeichnis/"
+    "exhibitors": "https://www.messe-stuttgart.de/cmt/ausstellung/unternehmen-produkte/ausstellerverzeichnis/",
+    "exhibitorList": "cmt-2027"
   },
   {
     "name": "Fahrrad- & WanderReisen",
@@ -95,7 +96,8 @@
     "start": "2027-02-18",
     "end": "2027-02-21",
     "url": "https://www.art-karlsruhe.de/de/",
-    "exhibitors": "https://ausstellerverzeichnis.art-karlsruhe.de/vis/v1/de/search?oid=95&lang=1&_query=&f_type=profile"
+    "exhibitors": "https://ausstellerverzeichnis.art-karlsruhe.de/vis/v1/de/search?oid=95&lang=1&_query=&f_type=profile",
+    "exhibitorList": "art-karlsruhe-2027"
   },
   {
     "name": "Jobs for Future Mannheim",
@@ -446,7 +448,8 @@
     "start": "2027-05-13",
     "end": "2027-05-15",
     "url": "https://www.rehab-karlsruhe.com/de/",
-    "exhibitors": "https://www.rehab-karlsruhe.com/de/ausstellen/vorlaeufige-ausstellerliste-2027/"
+    "exhibitors": "https://www.rehab-karlsruhe.com/de/ausstellen/vorlaeufige-ausstellerliste-2027/",
+    "exhibitorList": "rehab-2027"
   },
   {
     "name": "Südwest Messe",
