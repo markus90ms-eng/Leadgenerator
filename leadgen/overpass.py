@@ -5,7 +5,7 @@ import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 
-from .categories import CATEGORIES, classify, fix_category, operator_type, osm_kind
+from .categories import CATEGORIES, GENERIC_NAME_RULES, classify, fix_category, operator_type, osm_kind
 from .regions import get_kreis
 
 ENDPOINTS = [
@@ -42,6 +42,10 @@ def build_query(ags, category_ids, newer_than=None):
         for key, pattern, *extra in CATEGORIES[cid]["filters"]:
             more = "".join(f'["{k}"~"{p}"]' for k, p in (extra[0] if extra else {}).items())
             parts.append(f'nwr["{key}"~"{pattern}"]{more}["name"]{newer}(area.kreis);')
+    if "betrieb" not in category_ids:
+        for cid in category_ids:
+            if pattern := GENERIC_NAME_RULES.get(cid):
+                parts.append(f'nwr["office"="company"]["name"~"{pattern}",i]{newer}(area.kreis);')
     return (
         f"[out:json][timeout:{TIMEOUT}];"
         + _area_statement(kreis)

@@ -30,7 +30,7 @@
 <button id="aside-handle" class="aside-handle" title="Filterleiste ein-/ausklappen" aria-label="Filterleiste ein- oder ausklappen"><span>◀</span></button>
 <div class="layout">
   <aside>
-    <div class="fold-all"><a href="#" id="fold-open">alle auf</a> · <a href="#" id="fold-close">alle zu</a></div>
+
 
     <section class="only-sfonly">
       <p class="small">Accounts aus deinem Salesforce-Bestandsscan, die zu keinem Betrieb der Firmensuche passen (Adresse und Name). Die Daten kommen nur von deinem Rechner (<code>Salesforce_starten.bat</code> muss laufen).</p>
@@ -79,19 +79,17 @@
       <p class="hint">Die Texterkennung läuft direkt in deinem Browser. Telefonnummer, Website und Firmenname werden mit allen Betrieben in Baden-Württemberg abgeglichen. Die Fotos bleiben auf deinem Gerät; mit „Handy &amp; PC abgleichen“ wird nur ein kleines Vorschaubild in deinem privaten Speicher abgelegt.</p>
     </section>
 
-    <section class="only-search only-new only-news" data-fold="kreis">
+    <section class="only-search only-new only-news">
       <label for="kreis">Stadt-/Landkreis</label>
       <select id="kreis"></select>
       <div class="stand" id="stand"></div>
-      <label class="check only-new" title="Neugründungen und neue Filialen aus allen Kreisen – damit nichts übersehen wird, nur weil es in einer anderen Stadt eröffnet"><input type="checkbox" id="new-bw" checked> ganz Baden-Württemberg zeigen (nicht nur diesen Kreis)</label>
-      <div class="only-search multi-box">
-        <a href="#" id="multi-toggle">▸ Mehrere Kreise / alle Kreise wählen</a>
-        <div id="multi-panel" hidden>
-          <p class="small">Mehrere Kreise auf einmal – nur zusammen mit höchstens 20 angehakten Unterbranchen.</p>
-          <span class="links"><a href="#" id="multi-all">alle</a> · <a href="#" id="multi-none">keine (nur ein Kreis)</a></span>
-          <div id="multi-list" class="checklist"></div>
-        </div>
-      </div>
+      <label class="check only-new" title="Neugründungen und neue Filialen aus allen Kreisen – damit nichts übersehen wird, nur weil es in einer anderen Stadt eröffnet"><input type="checkbox" id="new-bw" checked> Ganz Baden-Württemberg zeigen</label>
+    </section>
+
+    <section class="only-search only-new only-pipeline only-eigene search-fields">
+      <label for="text">Unternehmen suchen</label>
+      <input type="search" id="text" placeholder="Name, Ort oder Straße">
+      <label class="check only-search only-new"><input type="checkbox" id="need-contact"> Nur mit Kontaktmöglichkeit</label>
     </section>
 
     <section class="only-search only-new" data-fold="branchen">
@@ -117,100 +115,92 @@
       <div id="topics" class="checklist"></div>
     </section>
 
-    <section class="only-search only-new only-pipeline only-eigene" data-fold="filter">
-      <label>Filter</label>
-      <input type="search" id="text" placeholder="Name, Ort, Straße …">
-      <label class="check only-search only-new"><input type="checkbox" id="hide-chains" checked> Ketten/Filialen ausblenden</label>
-      <label class="check only-search only-new"><input type="checkbox" id="need-contact"> nur mit Telefon/E-Mail/Website</label>
-      <label class="check only-search only-new" title="Zusätzliche Betriebe aus Overture Maps mit geringer Sicherheit (z. B. veraltet oder ungenau)"><input type="checkbox" id="show-unsure"> auch unsichere Einträge zeigen</label>
-      <label class="check only-search only-new only-eigene" title="Betriebe mit gleicher Website (z. B. alle Kinderhäuser eines Trägers) nur einmal zeigen"><input type="checkbox" id="group-collapse"> Gruppen zusammenfassen</label>
-      <label class="check only-search only-new" title="Ausgeblendete Gruppen und Betriebe wieder anzeigen (dort lassen sie sich einblenden)"><input type="checkbox" id="show-hidden"> ausgeblendete zeigen</label>
-      <label class="check only-search only-new" title="Leads mit Status liegen in „Meine Pipeline“; hier lassen sie sich zusätzlich am Ende der Liste zeigen"><input type="checkbox" id="show-done"> auch Leads aus der Pipeline zeigen</label>
-    </section>
+    <details id="advanced-filters" class="only-search only-new only-pipeline only-eigene">
+      <summary>Weitere Filter <span id="active-filter-count" hidden></span></summary>
+      <section data-fold="filter">
+        <label>Trefferliste</label>
+        <label class="check only-search only-new"><input type="checkbox" id="hide-chains" checked> Ketten/Filialen ausblenden</label>
+        <label class="check only-search only-new" title="Zusätzliche Betriebe aus Overture Maps mit geringer Sicherheit (z. B. veraltet oder ungenau)"><input type="checkbox" id="show-unsure"> auch unsichere Einträge zeigen</label>
+        <label class="check only-search only-new only-eigene" title="Betriebe mit gleicher Website (z. B. alle Kinderhäuser eines Trägers) nur einmal zeigen"><input type="checkbox" id="group-collapse"> Gruppen zusammenfassen</label>
+        <label class="check only-search only-new" title="Ausgeblendete Gruppen und Betriebe wieder anzeigen (dort lassen sie sich einblenden)"><input type="checkbox" id="show-hidden"> ausgeblendete zeigen</label>
+        <label class="check only-search only-new" title="Leads mit Status liegen in „Meine Pipeline“; hier lassen sie sich zusätzlich am Ende der Liste zeigen"><input type="checkbox" id="show-done"> auch Leads aus der Pipeline zeigen</label>
+      </section>
 
-    <section class="only-search only-new only-pipeline only-eigene" data-fold="groesse">
-      <label for="size-filter">Unternehmensgröße (geschätzt)</label>
-      <select id="size-filter">
-        <option value="">alle</option>
-        <option value="M">ab mittel (M und L)</option>
-        <option value="L">nur groß (L)</option>
-      </select>
-      <label class="check" title="Grün: sucht Personal, Shop, Social Media, mehrere Standorte, gut erreichbar …"><input type="checkbox" id="only-green"> nur grüne Ampel</label>
-      <label class="check"><input type="checkbox" id="hiring"> sucht Personal (laut Website)</label>
-      <label class="check" title="Branchen, deren Saison in den nächsten Wochen beginnt – Plakate brauchen Vorlauf"><input type="checkbox" id="season-only"> 🌱 nur Saison-Branchen (jetzt ansprechen)</label>
-      <label class="check" title="Rundes Firmenjubiläum dieses oder nächstes Jahr (Gründungsjahr laut Website)"><input type="checkbox" id="jubi-only"> 🎉 nur Jubiläen (dieses/nächstes Jahr)</label>
-    </section>
+      <section class="only-search only-new only-pipeline only-eigene" data-fold="groesse">
+        <label for="size-filter">Unternehmensgröße (geschätzt)</label>
+        <select id="size-filter">
+          <option value="">alle</option>
+          <option value="M">ab mittel (M und L)</option>
+          <option value="L">nur groß (L)</option>
+        </select>
+        <label class="check" title="Grün: sucht Personal, Shop, Social Media, mehrere Standorte, gut erreichbar …"><input type="checkbox" id="only-green"> nur grüne Ampel</label>
+        <label class="check"><input type="checkbox" id="hiring"> sucht Personal (laut Website)</label>
+        <label class="check" title="Branchen, deren Saison in den nächsten Wochen beginnt – Plakate brauchen Vorlauf"><input type="checkbox" id="season-only"> 🌱 nur Saison-Branchen (jetzt ansprechen)</label>
+        <label class="check" title="Rundes Firmenjubiläum dieses oder nächstes Jahr (Gründungsjahr laut Website)"><input type="checkbox" id="jubi-only"> 🎉 nur Jubiläen (dieses/nächstes Jahr)</label>
+      </section>
 
-    <section class="only-search only-new only-pipeline only-eigene" data-fold="website">
-      <label>Website, Gruppen, Firmensitz</label>
-      <div class="filter-grid">
-        <label>Website
-          <select id="web-filter"><option value="">alle</option><option value="mit">mit Website</option><option value="ohne">ohne Website</option></select>
-        </label>
-        <label>Gruppen
-          <select id="grp-filter"><option value="">alle</option><option value="gruppe">nur Gruppen</option><option value="einzel">nur Einzelbetriebe</option></select>
-        </label>
-        <label title="Laut Impressum der Firmen-Website (wird nach und nach erfasst)">Firmensitz / Zentrale
-          <select id="sitz-filter"><option value="">egal</option><option value="hier">im gewählten Kreis</option><option value="woanders">außerhalb</option><option value="bekannt">Impressum bekannt</option></select>
-        </label>
-      </div>
-    </section>
+      <section class="only-search only-new only-pipeline only-eigene" data-fold="website">
+        <label>Website, Gruppen, Firmensitz</label>
+        <div class="filter-grid">
+          <label>Website
+            <select id="web-filter"><option value="">alle</option><option value="mit">mit Website</option><option value="ohne">ohne Website</option></select>
+          </label>
+          <label>Gruppen
+            <select id="grp-filter"><option value="">alle</option><option value="gruppe">nur Gruppen</option><option value="einzel">nur Einzelbetriebe</option></select>
+          </label>
+          <label title="Laut Impressum der Firmen-Website (wird nach und nach erfasst)">Firmensitz / Zentrale
+            <select id="sitz-filter"><option value="">egal</option><option value="hier">im gewählten Kreis</option><option value="woanders">außerhalb</option><option value="bekannt">Impressum bekannt</option></select>
+          </label>
+        </div>
+      </section>
 
-    <section class="only-search only-new only-pipeline only-eigene" data-fold="sortieren">
-      <label for="sort-by">Sortieren und Mindest-Score</label>
-          <select id="sort-by">
-            <option value="score">Score</option>
-            <option value="ampel_pts">Ampel</option>
-            <option value="size_rank">Größe</option>
-            <option value="st_n">Anzahl Standorte</option>
-            <option value="near_count">Ströer-Flächen im Umkreis</option>
-            <option value="name">Name</option>
-            <option value="city">Ort</option>
-            <option value="category">Branche</option>
-          </select>
-      <label class="small" for="min-score">Mindest-Score: <b id="min-score-val">0</b></label>
-      <input type="range" id="min-score" min="0" max="100" step="5" value="0">
-    </section>
+      <section class="only-search only-new only-pipeline only-eigene" data-fold="sortieren">
+        <label>Bewertung</label>
+        <label class="small" for="min-score">Mindest-Score: <b id="min-score-val">0</b></label>
+        <input type="range" id="min-score" min="0" max="100" step="5" value="0">
+      </section>
 
-    <section class="only-search only-new only-pipeline only-eigene" data-fold="salesforce">
-      <label for="sfs-filter">Salesforce</label>
-      <select id="sfs-filter" title="Abgleich mit dem lokalen Salesforce-Scan (Adresse, dann Name)">
-        <option value="">alle</option>
-        <option value="nein">nicht in Salesforce</option>
-        <option value="ja">in Salesforce</option>
-        <option value="frei">frei: letzter Kontakt über 3 Monate</option>
-        <option value="attraktiv">★ frei und mit Opportunities/Vertriebsgesellschaft</option>
-        <option value="kuerzlich">kürzlich kontaktiert</option>
-        <option value="gesperrt">gesperrt</option>
-      </select>
-      <button id="sfs-stars" class="star-btn" title="Alle Betriebe, deren Salesforce-Account einen Stern hat (frei + Opportunities/Vertriebsgesellschaft), aus allen Kreisen in einer Liste">★ Sterne in allen Kreisen anzeigen</button>
-    </section>
+      <section class="only-search only-new only-pipeline only-eigene" data-fold="salesforce">
+        <label for="sfs-filter">Salesforce</label>
+        <select id="sfs-filter" title="Abgleich mit dem lokalen Salesforce-Scan (Adresse, dann Name)">
+          <option value="">alle</option>
+          <option value="nein">nicht in Salesforce</option>
+          <option value="ja">in Salesforce</option>
+          <option value="frei">frei: letzter Kontakt über 3 Monate</option>
+          <option value="attraktiv">★ frei und mit Opportunities/Vertriebsgesellschaft</option>
+          <option value="kuerzlich">kürzlich kontaktiert</option>
+          <option value="gesperrt">gesperrt</option>
+        </select>
+        <button id="sfs-stars" class="star-btn" title="Alle Betriebe, deren Salesforce-Account einen Stern hat (frei + Opportunities/Vertriebsgesellschaft), aus allen Kreisen in einer Liste">★ Sterne in allen Kreisen anzeigen</button>
+      </section>
 
-    <section class="only-search only-new only-pipeline only-eigene" data-fold="stroeer">
-      <div class="row-between">
-        <label>Ströer-Werbeträger</label>
-        <span class="links"><a href="#" data-media="alle">alle</a> · <a href="#" data-media="keine">keine</a></span>
-      </div>
-      <div class="links media-groups">
-        <a href="#" data-media="Out-of-Home klassisch">Klassisch</a> ·
-        <a href="#" data-media="Premium Out-of-Home">Premium</a> ·
-        <a href="#" data-media="Digital Out-of-Home">Digital</a>
-      </div>
-      <div id="media" class="checklist"></div>
-      <div class="stand" id="stroeer-info"></div>
-      <label class="check"><input type="checkbox" id="show-stroeer" checked> Ströer-Flächen in der Karte zeigen</label>
-    </section>
+      <section class="only-search only-new only-pipeline only-eigene" data-fold="stroeer">
+        <div class="row-between">
+          <label>Ströer-Werbeträger</label>
+          <span class="links"><a href="#" data-media="alle">alle</a> · <a href="#" data-media="keine">keine</a></span>
+        </div>
+        <div class="links media-groups">
+          <a href="#" data-media="Out-of-Home klassisch">Klassisch</a> ·
+          <a href="#" data-media="Premium Out-of-Home">Premium</a> ·
+          <a href="#" data-media="Digital Out-of-Home">Digital</a>
+        </div>
+        <div id="media" class="checklist"></div>
+        <div class="stand" id="stroeer-info"></div>
+        <label class="check"><input type="checkbox" id="show-stroeer" checked> Ströer-Flächen in der Karte zeigen</label>
+      </section>
 
-    <section class="only-search only-new only-pipeline only-eigene" data-fold="umkreis">
-      <label for="radius">Umkreis um den Betrieb</label>
-      <select id="radius">
-        <option value="250">250 m</option>
-        <option value="500" selected>500 m</option>
-        <option value="1000">1 km</option>
-        <option value="2000">2 km</option>
-      </select>
-      <label class="check"><input type="checkbox" id="only-near"> nur Betriebe mit Ströer-Fläche im Umkreis</label>
-    </section>
+      <section class="only-search only-new only-pipeline only-eigene" data-fold="umkreis">
+        <label for="radius">Umkreis um den Betrieb</label>
+        <select id="radius">
+          <option value="250">250 m</option>
+          <option value="500" selected>500 m</option>
+          <option value="1000">1 km</option>
+          <option value="2000">2 km</option>
+        </select>
+        <label class="check"><input type="checkbox" id="only-near"> nur Betriebe mit Ströer-Fläche im Umkreis</label>
+      </section>
+
+    </details>
 
     <section class="only-pipeline only-eigene" data-fold="sync">
       <label>Handy &amp; PC abgleichen</label>
@@ -251,12 +241,26 @@
 
   <main>
     <div class="toolbar">
-      <div id="summary">Lade Daten …</div>
+      <div id="summary" role="status">Lade Daten …</div>
       <div class="actions">
+        <select id="sort-by" aria-label="Treffer sortieren">
+          <option value="score">Nach Score</option>
+          <option value="ampel_pts">Ampel</option>
+          <option value="size_rank">Größe</option>
+          <option value="st_n">Anzahl Standorte</option>
+          <option value="near_count">Ströer-Flächen im Umkreis</option>
+          <option value="name">Name</option>
+          <option value="city">Ort</option>
+          <option value="category">Branche</option>
+        </select>
         <button id="toggle-map">Karte</button>
         <button id="export">CSV-Export</button>
       </div>
     </div>
+    <details id="trends-panel" class="trends" hidden>
+      <summary>Branchenkalender &amp; Werbeanlässe</summary>
+      <div id="trends-content"></div>
+    </details>
     <div id="map" hidden></div>
     <div id="pipe-tabs" class="pipe-tabs"></div>
     <div id="status-msg" hidden></div>

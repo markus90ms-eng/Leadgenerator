@@ -6,7 +6,7 @@ import threading
 import time
 from datetime import datetime
 
-STATUSES = ["neu", "interessant", "kontaktiert", "termin", "angebot", "kunde", "kein_interesse"]
+STATUSES = ["neu", "interessant", "kontaktiert", "termin", "angebot", "kunde", "kein_interesse", "zentrale_ausserhalb"]
 
 _lock = threading.Lock()
 

@@ -13,6 +13,7 @@ const $ = (sel) => document.querySelector(sel);
 const STATUS_LABELS = {
   neu: "Neu", interessant: "Interessant", kontaktiert: "Kontaktiert", termin: "Termin",
   angebot: "Angebot", kunde: "Kunde", kein_interesse: "Kein Interesse",
+  zentrale_ausserhalb: "Zentrale außerhalb des Gebiets",
 };
 
 function esc(value) {

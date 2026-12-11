@@ -16,16 +16,16 @@ GROUPS = [
     ("auto", "Auto & Mobilität"),
     ("wohnen", "Wohnen & Einrichtung"),
     ("gastro", "Gastronomie"),
-    ("hotel", "Hotels & Unterkünfte"),
+    ("hotel", "Hotels, Unterkünfte & Reisen"),
     ("mode", "Mode & Lifestyle"),
     ("lebensmittel", "Lebensmittel & Getränke"),
     ("beauty", "Beauty & Wellness"),
     ("sport", "Fitness & Sport"),
     ("technik", "Elektronik & Technik"),
-    ("handel", "Weitere Händler"),
+    ("handel", "Weitere Fachgeschäfte"),
     ("baumarkt", "Bau-, Garten- & Fachhandel"),
     ("immobilien", "Immobilien"),
-    ("dienst", "Dienstleister & B2B"),
+    ("dienst", "Dienstleistungen & B2B"),
     ("bildung", "Bildung"),
     ("freizeit", "Freizeit & Events"),
     ("gesundheit", "Gesundheit & Pflege"),
@@ -144,10 +144,13 @@ _CATEGORIES = [
      [("amenity", "^(restaurant)$")],
      ["restaurant", "casual_eatery", "food_and_drink", "bistro", "gastropub", "diner", "tapas_bar", "cafeteria"]),
 
-    # ---- Hotels & Unterkünfte
+    # ---- Hotels, Unterkünfte & Reisen
     ("hotel", "Hotel & Gasthof", "hotel", 30,
      [("tourism", "^(hotel|motel)$")],
      ["hotel", "inn", "motel", "resort", "lodge", "ski_resort"]),
+    ("reisebuero", "Reisebüro & Reiseveranstalter", "hotel", 28,
+     [("shop", "^(travel_agency)$"), ("office", "^(travel_agent|tourism)$")],
+     ["travel_agent", "tour_operator", "sightseeing_tour_agency", "vacation_rental_agent", "boat_tour", "travel_service"]),
     ("pension", "Pension & Ferienwohnung", "hotel", 22,
      [("tourism", "^(guest_house|apartment|chalet|hostel)$")],
      ["bed_and_breakfast", "guest_house", "holiday_rental_home", "hostel", "service_apartment", "cottage", "cabin",
@@ -160,16 +163,10 @@ _CATEGORIES = [
     ("schmuck", "Schmuck & Uhren", "mode", 32,
      [("shop", "^(jewelry|watches)$"), ("craft", "^(goldsmith|jeweller|watchmaker)$")],
      ["jewelry_store", "watch_store", "goldsmith", "jewelry_manufacturer", "jewelry_and_watches_manufacturer"]),
-    ("optiker", "Optiker & Hörakustik", "mode", 32,
-     [("shop", "^(optician|hearing_aids)$"), ("healthcare", "^(optometrist|audiologist)$")],
-     ["eyewear_store", "sunglasses_store", "hearing_aid_store", "optometry", "audiology"]),
     ("schuhe", "Schuhe & Taschen", "mode", 30,
      [("shop", "^(shoes|bag|leather|fashion_accessories)$")],
      ["shoe_store", "orthopedic_shoe_store", "leather_goods_store", "luggage_store", "handbag_store",
       "fashion_accessories_store", "hat_store"]),
-    ("parfuemerie", "Parfümerie & Kosmetikartikel", "mode", 28,
-     [("shop", "^(perfumery|cosmetics|beauty_supply)$")],
-     ["cosmetics_and_fragrance_store", "beauty_supply_store", "hair_supply_store", "wig_store"]),
     ("bekleidung", "Bekleidung & Boutique", "mode", 32,
      [("shop", "^(clothes|boutique|fashion|wedding|second_hand_clothes)$")],
      ["clothing_store", "fashion_and_apparel_store", "fashion_boutique", "designer_clothing", "bridal_shop",
@@ -198,6 +195,9 @@ _CATEGORIES = [
       "food_and_beverage_store"]),
 
     # ---- Beauty & Wellness
+    ("parfuemerie", "Drogerie & Parfümerie", "beauty", 28,
+     [("shop", "^(chemist|perfumery|cosmetics|beauty_supply)$")],
+     ["drugstore", "cosmetics_and_fragrance_store", "beauty_supply_store", "hair_supply_store", "wig_store"]),
     ("friseur", "Friseur & Barbershop", "beauty", 28,
      [("shop", "^(hairdresser|barber)$")],
      ["hair_salon", "barber", "hair_stylist"]),
@@ -241,7 +241,7 @@ _CATEGORIES = [
      ["electronics_store", "audio_visual_equipment_store", "camera_and_photography_store", "car_stereo_store",
       "battery_store", "video_game_store"]),
 
-    # ---- Weitere Händler
+    # ---- Weitere Fachgeschäfte
     ("blumen", "Blumen & Geschenke", "handel", 26,
      [("shop", "^(florist|gift|souvenir)$")],
      ["florist", "gift_shop", "flowers_and_gifts_store", "souvenir_store", "floral_designer"]),
@@ -255,18 +255,8 @@ _CATEGORIES = [
       "arts_crafts_and_hobby_store", "musical_instrument_store", "office_supply_store", "music_and_dvd_store", "framing_store",
       "party_supply_store", "costume_store", "embroidery_and_crochet_store", "knitting_supply_store", "piano_store",
       "guitar_store", "toys_and_games_store"]),
-    ("reisebuero", "Reisebüro & Reiseveranstalter", "handel", 28,
-     [("shop", "^(travel_agency)$"), ("office", "^(travel_agent|tourism)$")],
-     ["travel_agent", "tour_operator", "sightseeing_tour_agency", "vacation_rental_agent", "boat_tour", "travel_service"]),
-    ("bestatter", "Bestatter", "handel", 24,
-     [("shop", "^(funeral_directors)$")],
-     ["funeral_service"]),
-    ("foto", "Fotostudio, Druck & Werbetechnik", "handel", 26,
-     [("shop", "^(photo|copyshop|printing)$"), ("craft", "^(photographer|printer|sign_maker|signmaker)$")],
-     ["photography_service", "event_photography_service", "session_photography_service", "printing_service",
-      "sign_making", "screen_printing_service", "t_shirt_printing_service", "3d_printing_service", "commercial_printer"]),
     ("handel_sonst", "Sonstiger Handel & Kaufhaus", "handel", 20,
-     [("shop", "^(department_store|mall|variety_store|second_hand|charity|general|pawnbroker|outpost|wholesale|erotic|weapons)$")],
+     [("shop", "^(department_store|mall|variety_store|second_hand|charity|general|pawnbroker|outpost|erotic|weapons)$")],
      ["department_store", "shopping_mall", "second_hand_store", "antique_store", "outlet_store", "pawn_shop", "flea_market",
       "shopping", "specialty_store", "pop_up_store", "auction_house", "adult_store", "fireworks_store",
       "safety_equipment_store", "junkyard"], True),
@@ -295,7 +285,14 @@ _CATEGORIES = [
      [("office", "^(architect|surveyor)$")],
      ["architect", "architectural_designer", "land_surveying", "structural_engineer"]),
 
-    # ---- Dienstleister & B2B
+    # ---- Dienstleistungen & B2B
+    ("bestatter", "Bestatter", "dienst", 24,
+     [("shop", "^(funeral_directors)$")],
+     ["funeral_service"]),
+    ("foto", "Fotostudio, Druck & Werbetechnik", "dienst", 26,
+     [("shop", "^(photo|copyshop|printing)$"), ("craft", "^(photographer|printer|sign_maker|signmaker)$")],
+     ["photography_service", "event_photography_service", "session_photography_service", "printing_service",
+      "sign_making", "screen_printing_service", "t_shirt_printing_service", "3d_printing_service", "commercial_printer"]),
     ("personal", "Personal & Zeitarbeit", "dienst", 30,
      [("office", "^(employment_agency|recruiter)$")],
      ["employment_agency", "temp_agency", "b2b_human_resource_service", "talent_agency"]),
@@ -328,14 +325,17 @@ _CATEGORIES = [
      [("office", "^(engineer|engineering|research)$")],
      ["engineering_service", "mechanical_engineer", "civil_engineer", "laboratory", "automation_service", "home_inspector"]),
     ("industrie", "Industrie, Großhandel & Hersteller", "dienst", 26,
-     [("office", "^(company|industrial)$"), ("industrial", ".")],
-     ["manufacturer", "supplier_or_distributor", "wholesaler", "b2b_service", "industrial_company",
-      "corporate_or_business_office", "metal_supplier", "plastics_company", "machine_shop", "import_export_service",
+     [("office", "^(industrial)$"), ("industrial", "."), ("shop", "^(wholesale)$")],
+     ["manufacturer", "supplier_or_distributor", "wholesaler", "industrial_company",
+      "metal_supplier", "plastics_company", "machine_shop", "import_export_service",
       "industrial_equipment_manufacturer", "machinery_and_tool_manufacturer", "electronic_equipment_supplier",
       "energy_company", "pharmaceutical_company", "biotechnology_company", "clothing_company", "auto_company"]),
+    ("betrieb", "Branche nicht eindeutig", "dienst", 20,
+     [("office", "^(company)$")],
+     ["corporate_or_business_office", "b2b_service", "professional_service"], True),
     ("beratung", "Beratung, Büro- & Übersetzungsservice", "dienst", 25,
-     [("office", "^(consulting|coworking|translator|notary_public_office)$"), ("amenity", "^(coworking_space)$")],
-     ["business_consulting", "professional_service", "b2b_business_management_service", "translation_service",
+     [("office", "^(consulting|coworking|translator)$"), ("amenity", "^(coworking_space)$")],
+     ["business_consulting", "b2b_business_management_service", "translation_service",
       "translating_and_interpreting_service", "career_counseling", "coworking_space", "typing_service", "life_coach"]),
 
     # ---- Bildung
@@ -376,12 +376,15 @@ _CATEGORIES = [
      ["event_venue", "exhibition_and_trade_fair_venue", "festival_venue"]),
 
     # ---- Gesundheit & Pflege
+    ("optiker", "Optiker & Hörakustik", "gesundheit", 32,
+     [("shop", "^(optician|hearing_aids)$"), ("healthcare", "^(optometrist|audiologist)$")],
+     ["eyewear_store", "sunglasses_store", "hearing_aid_store", "optometry", "audiology"]),
     ("pflege", "Pflegedienst & Seniorenheim", "gesundheit", 26,
      [("amenity", "^(nursing_home)$"), ("healthcare", "^(nurse|home_care)$"), ("social_facility", "^(nursing_home|assisted_living)$")],
      ["nursing", "home_health_care", "assisted_living_facility", "retirement_home", "senior_living_facility", "hospice"]),
     ("apotheke", "Apotheke & Sanitätshaus", "gesundheit", 18,
-     [("amenity", "^(pharmacy)$"), ("shop", "^(medical_supply|chemist|orthopedics)$")],
-     ["pharmacy", "drugstore", "medical_supply_store", "dental_supply_store", "pharmacy_and_drug_store"]),
+     [("amenity", "^(pharmacy)$"), ("shop", "^(medical_supply|orthopedics)$")],
+     ["pharmacy", "medical_supply_store", "dental_supply_store", "pharmacy_and_drug_store"]),
     ("therapie", "Physiotherapie, Heilpraktiker & Psychotherapie", "gesundheit", 18,
      [("healthcare", "^(physiotherapist|alternative|psychotherapist|speech_therapist|occupational_therapist|podiatrist)$")],
      ["physical_therapy", "complementary_and_alternative_medicine", "naturopathic_medicine", "osteopathic_medicine",
@@ -391,14 +394,20 @@ _CATEGORIES = [
     ("tierarzt", "Tierarzt", "gesundheit", 18,
      [("amenity", "^(veterinary)$")],
      ["veterinarian", "veterinary_care"]),
-    ("arzt", "Arzt, Zahnarzt & Klinik", "gesundheit", 14,
-     [("amenity", "^(doctors|dentist|clinic)$"), ("healthcare", "^(doctor|dentist|clinic)$")],
-     ["doctors_office", "dental_clinic", "outpatient_care_facility", "specialized_health_care", "orthodontics",
-      "family_practice", "pediatric_clinic", "dermatology", "cosmetic_dentistry", "plastic_and_reconstructive_surgery"]),
+    ("zahnarzt", "Zahnarzt & Kieferorthopädie", "gesundheit", 14,
+     [("amenity", "^(dentist)$"), ("healthcare", "^(dentist|orthodontist)$")],
+     ["dental_clinic", "orthodontics", "cosmetic_dentistry", "pediatric_dentist", "oral_surgeon"]),
+    ("klinik", "Klinik & Krankenhaus", "gesundheit", 14,
+     [("amenity", "^(clinic|hospital)$"), ("healthcare", "^(clinic|hospital)$")],
+     ["hospital", "medical_center", "outpatient_care_facility"]),
+    ("arzt", "Arztpraxis", "gesundheit", 14,
+     [("amenity", "^(doctors)$"), ("healthcare", "^(doctor)$")],
+     ["doctors_office", "specialized_health_care", "family_practice", "pediatric_clinic",
+      "dermatology", "plastic_and_reconstructive_surgery"]),
 
     # ---- Banken & Versicherungen
     ("versicherung", "Versicherung & Finanzberatung", "finanzen", 26,
-     [("office", "^(insurance|financial|financial_advisor|tax)$")],
+     [("office", "^(insurance|financial|financial_advisor)$")],
      ["insurance_agency", "financial_advising", "mortgage_broker", "investment_management_company", "investing",
       "life_insurance", "auto_insurance", "broker", "real_estate_investment", "health_insurance_office",
       "financial_service"]),
@@ -408,10 +417,10 @@ _CATEGORIES = [
 
     # ---- Recht & Steuern
     ("steuer", "Steuerberater & Buchhaltung", "recht", 12,
-     [("office", "^(tax_advisor|accountant)$")],
+     [("office", "^(tax|tax_advisor|accountant)$")],
      ["tax_service", "accountant", "bookkeeper"]),
     ("anwalt", "Rechtsanwalt & Notar", "recht", 12,
-     [("office", "^(lawyer|notary)$")],
+     [("office", "^(lawyer|notary|notary_public_office)$")],
      ["attorney_or_law_firm", "notary_public", "legal_service", "mediator"]),
 ]
 
@@ -456,9 +465,13 @@ OV_EXCLUDE = {"atm", "recycling_center", "library", "educational_facility", "cam
 
 def classify_overture(primary, hierarchy=()):
     """Overture-Kategorie (Blatt + Oberbegriffe) -> Unterbranche (oder None)."""
-    if primary in OV_EXCLUDE or OV_EXCLUDE.intersection(hierarchy or ()):
+    if primary in OV_EXCLUDE:
         return None
-    for key in [primary, *reversed(hierarchy or ())]:
+    if primary in _OV_MAP:
+        return _OV_MAP[primary]
+    if OV_EXCLUDE.intersection(hierarchy or ()):
+        return None
+    for key in reversed(hierarchy or ()):
         if key in _OV_MAP:
             return _OV_MAP[key]
     return None
@@ -466,11 +479,28 @@ def classify_overture(primary, hierarchy=()):
 
 _KITA = re.compile(r"kinderh[aä]us|\bkita\b|kindertages|kindergarten|kinderkrippe|\bkrippe\b|kinderbetreuung", re.I)
 
+# Explizite Tätigkeitsbezeichnungen nur für unspezifische Firmeneinträge auswerten.
+# Die Muster werden auch für die gezielte Overpass-Abfrage verwendet (POSIX-kompatibel).
+GENERIC_NAME_RULES = {
+    "catering": "(^|[^a-zäöüß])(catering|cateringservice|partyservice)([^a-zäöüß]|$)",
+    "reisebuero": "(^|[^a-zäöüß])(reisebüro|reisebuero|reiseveranstalter|busreisen)([^a-zäöüß]|$)",
+    "sanitaer": "(^|[^a-zäöüß])(sanitärtechnik|sanitaertechnik|heizungsbau)([^a-zäöüß]|$)",
+    "dach": "(^|[^a-zäöüß])(dachdeckerei|zimmerei)([^a-zäöüß]|$)",
+    "schreiner": "(^|[^a-zäöüß])(schreinerei|tischlerei)([^a-zäöüß]|$)",
+    "steuer": "(^|[^a-zäöüß])(steuerberatung|steuerberater|steuerberatungsgesellschaft)([^a-zäöüß]|$)",
+    "versicherung": "(^|[^a-zäöüß])(finanzberatung|versicherungsmakler)([^a-zäöüß]|$)",
+}
+_GENERIC_NAME_MATCHERS = {cid: re.compile(pattern, re.I) for cid, pattern in GENERIC_NAME_RULES.items()}
+
 
 def fix_category(category, name):
-    """Kinderhäuser/Kitas, die eine Quelle als Schule führt, als Kita einordnen."""
+    """Präzisiert wenige eindeutige Fälle, ohne spezifische Quellkategorien zu übergehen."""
     if category in ("schule", "privatschule", "weiterbildung", "kursschule") and _KITA.search(name or ""):
         return "kita"
+    if category == "betrieb":
+        matches = [cid for cid, pattern in _GENERIC_NAME_MATCHERS.items() if pattern.search(name or "")]
+        if len(matches) == 1:
+            return matches[0]
     return category
 
 
@@ -497,7 +527,7 @@ KIND_DE = {
     "bag": "Taschen", "bakery": "Bäckerei", "pastry": "Konditorei", "confectionery": "Süßwaren", "butcher": "Metzgerei",
     "deli": "Feinkost", "beverages": "Getränkemarkt", "wine": "Weinhandlung", "farm": "Hofladen", "organic": "Bioladen",
     "greengrocer": "Obst & Gemüse", "supermarket": "Supermarkt", "convenience": "Lebensmittel", "kiosk": "Kiosk",
-    "tobacco": "Tabakwaren", "hairdresser": "Friseur", "barber": "Barbershop", "beauty": "Kosmetikstudio",
+    "tobacco": "Tabakwaren", "hairdresser": "Friseur", "barber": "Barbershop", "beauty": "Kosmetikstudio", "chemist": "Drogerie", "drugstore": "Drogerie",
     "nail_salon": "Nagelstudio", "massage": "Massage", "tattoo": "Tattoo", "sauna": "Sauna",
     "fitness_centre": "Fitnessstudio", "sports_centre": "Sportzentrum", "sports": "Sportgeschäft",
     "bicycle": "Fahrradladen", "outdoor": "Outdoor", "electronics": "Elektronik", "mobile_phone": "Handyladen",
@@ -510,13 +540,13 @@ KIND_DE = {
     "property_management": "Hausverwaltung", "architect": "Architekt", "construction_company": "Bauunternehmen",
     "it": "IT-Firma", "advertising_agency": "Werbeagentur", "consulting": "Beratung", "employment_agency": "Personalvermittlung",
     "logistics": "Logistik", "company": "Firma", "insurance": "Versicherung", "financial": "Finanzdienstleister",
-    "financial_advisor": "Finanzberater", "bank": "Bank", "lawyer": "Rechtsanwalt", "notary": "Notar",
-    "tax_advisor": "Steuerberater", "accountant": "Buchhaltung", "kindergarten": "Kindergarten", "childcare": "Kinderbetreuung",
+    "financial_advisor": "Finanzberater", "bank": "Bank", "lawyer": "Rechtsanwalt", "notary": "Notar", "notary_public_office": "Notar",
+    "tax": "Steuerberatung", "tax_advisor": "Steuerberater", "accountant": "Buchhaltung", "kindergarten": "Kindergarten", "childcare": "Kinderbetreuung",
     "school": "Schule", "university": "Universität", "college": "Hochschule", "prep_school": "Nachhilfe",
     "language_school": "Sprachschule", "music_school": "Musikschule", "dancing_school": "Tanzschule",
     "driving_school": "Fahrschule", "cinema": "Kino", "theatre": "Theater", "casino": "Spielbank",
     "bowling_alley": "Bowling", "escape_game": "Escape Room", "events_venue": "Eventlocation",
-    "doctors": "Arztpraxis", "dentist": "Zahnarzt", "clinic": "Klinik", "pharmacy": "Apotheke",
+    "doctors": "Arztpraxis", "dentist": "Zahnarzt", "clinic": "Klinik", "hospital": "Krankenhaus", "pharmacy": "Apotheke",
     "physiotherapist": "Physiotherapie", "alternative": "Heilpraktiker", "veterinary": "Tierarzt",
     "nursing_home": "Pflegeheim", "medical_supply": "Sanitätshaus",
     "plumber": "Sanitär", "hvac": "Heizung & Klima", "heating_engineer": "Heizungsbau", "electrician": "Elektriker",

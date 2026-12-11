@@ -2,7 +2,7 @@
 
 Vertriebstool zur Neukundensuche für Werbung (Außenwerbung / DOOH) in **Baden-Württemberg**.
 
-- **Firmensuche** – alle 41 Stadt- und Landkreise des Gebiets (Baden-Württemberg ohne Heidelberg, Mannheim und Rhein-Neckar-Kreis), rund 95 Unterbranchen in 19 Hauptbranchen (z. B. Bau & Handwerk → Bad, Sanitär & Heizung), aufklappbar und mit Anzahl je Kreis. Quellen: OpenStreetMap und Overture Maps (u. a. Handwerksbetriebe ohne Ladengeschäft), Dubletten werden zusammengeführt; unsichere Einträge lassen sich zuschalten.
+- **Firmensuche** – alle 41 Stadt- und Landkreise des Gebiets (Baden-Württemberg ohne Heidelberg, Mannheim und Rhein-Neckar-Kreis), 98 Unterbranchen in 19 Hauptbranchen (z. B. Bau & Handwerk → Bad, Sanitär & Heizung), aufklappbar und mit Anzahl je Kreis. Quellen: OpenStreetMap und Overture Maps (u. a. Handwerksbetriebe ohne Ladengeschäft), Dubletten werden zusammengeführt; unsichere Einträge lassen sich zuschalten.
 - **Neugründungen** – findet automatisch Betriebe, die neu eröffnet haben oder neu eingetragen wurden
 - **News-Radar** – aktuelle Meldungen zu Neueröffnungen, Gründungen, Start-ups und neuen Standorten je Kreis
 - **Werbepotenzial-Score** (0–100) – priorisiert nach Branche, Neueröffnung und Erreichbarkeit; Ketten werden abgewertet (Marketing läuft dort zentral)
@@ -88,7 +88,7 @@ python -m unittest discover -s tests
 ### Bedienung der Liste
 - **Score-Kreis**: Zahl = Score, Farbe = Ampel (grün/gelb/rot), Buchstabe = geschätzte Größe; beim Darüberfahren stehen alle Gründe.
 - **Knopfleiste unter jedem Betrieb**: Pitch · Mail | Karte · Google · North Data · Jobs | Ausblenden.
-- **Filterleiste**: jeder Bereich lässt sich auf- und zuklappen („alle auf · alle zu“); ein Punkt zeigt, wo ein Filter aktiv ist.
+- **Filterleiste**: Stadt-/Landkreis, Stichwortsuche und Branchen stehen oben. Unter „Weitere Filter“ zeigt die Zahl, wie viele Filterbereiche von der Standardeinstellung abweichen.
 - **Eigene Leads ↔ Firmensuche**: Beim Öffnen von „Eigene Leads“ wird jeder eigene Lead mit der Firmensuche abgeglichen (Telefon, Website, E-Mail oder Name + PLZ). Bei einem Treffer kommen die aktuellen Daten dazu (Kontakt, Branche, Website-Check, Impressum, Gruppe, Ströer-Flächen), Foto und erkannter Text bleiben. Status und Notiz gelten für beide Einträge; in der Firmensuche zeigt „📷 Eigener Lead“, dass der Betrieb schon da ist.
 - **★ Sterne in allen Kreisen** (Filter „Salesforce“): zeigt alle Betriebe, deren Salesforce-Account laut Bestandsscan einen Stern hat (frei + Opportunities/Vertriebsgesellschaft), aus allen Kreisen in einer Liste. Geladen werden nur die Kreise, in denen solche Accounts liegen.
 - **Handy-App und Abgleich Handy ↔ PC**: Die Seite lässt sich auf dem Handy zum Startbildschirm hinzufügen („Leads“, öffnet direkt „Eigene Leads“ mit Knopf „Foto aufnehmen“). Eigene Leads, Status und Notizen werden über einen privaten GitHub-Speicher des Nutzers abgeglichen (`web/sync.js`, Fine-grained-Token nur mit „Contents: Read and write“ für diesen Speicher). Pro Eintrag gewinnt die jüngere Änderung, Löschungen werden vermerkt. Öffentliche Speicher werden abgelehnt.
@@ -96,8 +96,8 @@ python -m unittest discover -s tests
 - **Früherkennung**: Franchise-Marken (z. B. Taco Bell, KFC, Burger King) gelten nicht als ausgeblendete Kette, sondern als „Franchise: regionaler Partner“. Der **Expansions-Radar** sucht täglich landesweit in Fachpresse (Gastro, Handel, Franchise), nach Franchise-/Expansionsmeldungen, Ansiedlungen (Gemeinderat, Wirtschaftsförderung, IHK) und neuen Mietern in Fachmarktzentren (`data/news/expansion.json`, Zuordnung zu Kreisen über Ortsnamen); lokal gibt es das neue Thema „Kommt bald / Ansiedlung“. **Große Betreiber** (`data/betreiber.json`): Betriebe mit derselben Firma laut Impressum über Standorte, Kreise und Marken.
 - **Gemeinderats-Radar** (`leadgen/ratsinfo.py`): neueste Sitzungsvorlagen über die offene OParl-Schnittstelle (derzeit Ulm, Freiburg, Herrenberg; Göppingen antwortet fehlerhaft) – Bebauungspläne, Bauvorhaben, Einzelhandel, Gastronomie usw.; Vorlagen zu Werbeanlagen werden als „Werbeanlagen (Ströer)“ hervorgehoben. Testläufe für neue Quellen: `probe/probe.py` (eigener Workflow, nur Lesen).
 
-## Neu in ganz BW und mehrere Kreise
+## Neu in ganz BW
 
 - **Neugründungen → „ganz Baden-Württemberg zeigen“** (Standard): Neueröffnungen, Startups und neue Filialen aus allen Kreisen in einer Liste, unabhängig vom gewählten Kreis. Quelle ist `data/neu.json`, die der nächtliche Lauf baut (letzte 24 Monate). Marken, deren Standorte in BW alle neu sind, tragen das Abzeichen „🆕 neu in BW“ und werden auch bei „Ketten ausblenden“ gezeigt. Darüber stehen angekündigte Ansiedlungen aus dem Expansions-Radar.
-- **Firmensuche → „Mehrere Kreise / alle Kreise wählen“**: mehrere oder alle Kreise auf einmal, nur zusammen mit höchstens 20 angehakten Unterbranchen. Die Kreise werden beim ersten Aufruf nachgeladen.
+- **Firmensuche**: Stadt oder Landkreis über „Stadt-/Landkreis“ auswählen. Saison und Werbeanlässe stehen oberhalb der Treffer im aufklappbaren Branchenkalender.
 - Kollegen sehen Firmensuche und Neugründungen.
