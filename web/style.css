@@ -442,3 +442,57 @@ aside section.filter-on > .fold-head .fold-arrow::before,
 .ib.m { background: #e6effa; color: #0b5cad; border-color: #0b5cad; }
 .ib:hover { border-color: #0b5cad; color: #0b5cad; }
 .ib.p:hover { color: #fff; }
+
+/* ===== Branchenkalender & Werbeanlässe: Kacheln ===== */
+#trends-panel { padding: 0; }
+#trends-panel > summary { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; color: var(--navy); font-size: 15px; }
+#trends-sum { display: inline-flex; gap: 6px; flex-wrap: wrap; font-weight: 500; }
+#trends-sum .ts { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--accent-soft); color: var(--navy); }
+#trends-sum .ts.urgent { background: var(--orange); color: #fff; font-weight: 600; }
+#trends-content { padding: 0 16px 16px; }
+.tr-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .tr-cards { grid-template-columns: 1fr; } }
+.tr-card { background: #f7f9fc; border: 1px solid #e6eaf1; border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.tr-card h4 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--navy); }
+.trend-season { margin-bottom: 10px; }
+.ts-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.ts-head b { color: var(--navy); }
+.trend-season.urgent b { color: var(--navy); }
+.tag-urgent { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; background: var(--orange); color: #fff; }
+.tr-block { margin-bottom: 10px; }
+.tr-label { font-size: 12px; font-weight: 600; color: var(--navy); margin-bottom: 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tr-card .chip { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 4px 6px 4px 10px; border-radius: 6px; background: #fff; border: 1px solid #dde3ec; color: var(--text); font-size: 12.5px; }
+.tr-card .chip .n { font-size: 11px; font-weight: 700; color: var(--muted); background: #eef1f6; border-radius: 4px; padding: 0 6px; }
+.tr-card .chip:hover { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tr-card .chip:hover .n { background: rgba(255,255,255,.18); color: #fff; }
+.chips-more { display: contents; }
+.chips-more > summary { list-style: none; cursor: pointer; font-size: 12px; color: var(--navy-2); padding: 4px 6px; text-decoration: underline; }
+.chips-more > summary::-webkit-details-marker { display: none; }
+.chips-more[open] > summary { display: none; }
+.exp-item { font-size: 13px; padding: 6px 0; border-bottom: 1px solid #e6eaf1; }
+.exp-item:last-of-type { border-bottom: 0; }
+.exp-item a { color: var(--navy); font-weight: 600; text-decoration: none; }
+.exp-item a:hover { color: var(--orange-2); text-decoration: underline; }
+.op-list { display: grid; gap: 4px; margin-bottom: 6px; }
+.op-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; text-align: left; padding: 6px 10px; border: 1px solid #e6eaf1; border-radius: 6px; background: #fff; font-size: 13px; }
+.op-row .op-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--navy); }
+.op-row .op-n { font-size: 12px; white-space: nowrap; }
+.op-row:hover, .op-row.on { border-color: var(--navy); background: var(--accent-soft); }
+#trends-panel > summary { list-style: none; }
+#trends-panel > summary::-webkit-details-marker { display: none; }
+#trends-panel > summary::before { content: "▸"; color: var(--orange); }
+#trends-panel[open] > summary::before { content: "▾"; }
+.tr-card { align-self: start; }
+.tr-card > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.tr-card > summary::-webkit-details-marker { display: none; }
+.tr-card > summary::after { content: "▾"; color: var(--muted); font-size: 14px; }
+.tr-card:not([open]) > summary::after { content: "▸"; }
+.tr-card:not([open]) > summary h4 { margin-bottom: 0; }
+.tr-card > summary:hover h4, .tr-card > summary:hover::after { color: var(--orange-2); }
+/* Spalten statt Raster: zugeklappte Kacheln rücken nach oben */
+.tr-cards { display: block; columns: 2; column-gap: 14px; }
+@media (max-width: 1100px) { .tr-cards { columns: 1; } }
+.tr-card { break-inside: avoid; margin-bottom: 14px; display: block; }
+.tr-card > summary h4 { margin: 0; }
+.tr-card[open] > summary { margin-bottom: 10px; }

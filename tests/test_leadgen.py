@@ -500,6 +500,9 @@ class WebExportTest(unittest.TestCase):
                            {"id": "b", "name": "KFC", "category": "imbiss", "website": "kfc.de", "ws": {"imp": imp}}],
                  "08111": [{"id": "c", "name": "Taco Bell", "category": "imbiss", "website": "tacobell.de", "ws": {"imp": imp}},
                            {"id": "d", "name": "Rathaus", "ws": {"imp": {"f": "Stadt Böblingen"}}}]}
+        for firm in ("Built by Raphael GmbH", "powered by e-masters GmbH & Co. KG", "Aktiengesellschaft",
+                     "Weblication ist ein Produkt der Scholl Communications AG", "S-Communication Services GmbH"):
+            leads["08111"] += [{"id": firm + str(i), "name": "X", "ws": {"imp": {"f": firm}}} for i in range(4)]
         ops = build_operators(leads, min_sites=3)
         self.assertEqual(len(ops), 1)
         self.assertEqual((ops[0]["f"], ops[0]["n"], ops[0]["marken"], ops[0]["kreise"]),

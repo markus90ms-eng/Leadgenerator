@@ -247,6 +247,11 @@ def group_shard(key):
 _NOT_OPERATOR = re.compile(r"\b(stadt|gemeinde|landkreis|landratsamt|kirche|kirchengemeinde|bistum|dioezese|erzdioezese|"
                            r"evangelisch|katholisch|universitaet|hochschule|land baden|bundesrepublik|zweckverband)\b")
 
+# Webagentur-/CMS-Vermerke aus dem Impressum ("Built by …", "powered by …") und reine Rechtsformen
+_AGENCY = re.compile(r"\b(built by|powered by|produkt der|design by|webdesign|realisiert|realisation|umsetzung|"
+                     r"programmierung|weblication|s communication|wordpress|jimdo|wix)\b")
+_LEGAL_ONLY = re.compile(r"^\s*(aktiengesellschaft|gmbh|ag|kg|ug|e v)\b")  # Schlüssel ist bereits _fold()-normalisiert
+
 
 def build_operators(leads_by_kreis, min_sites=3, limit=500):
     """Große Betreiber: Betriebe mit derselben Firma laut Impressum, über Standorte, Kreise
@@ -257,7 +262,7 @@ def build_operators(leads_by_kreis, min_sites=3, limit=500):
             imp = (lead.get("ws") or {}).get("imp") or {}
             firm = (imp.get("f") or "").strip()
             key = _fold(firm).strip()
-            if len(key) < 4 or _NOT_OPERATOR.search(key):
+            if len(key) < 4 or _NOT_OPERATOR.search(key) or _AGENCY.search(key) or _LEGAL_ONLY.match(key):
                 continue
             o = ops.setdefault(key, {"f": firm, "sitz": " ".join(filter(None, [imp.get("p"), imp.get("o")])),
                                      "n": 0, "kreise": Counter(), "cats": Counter(), "domains": set(), "jobs": 0, "m": []})

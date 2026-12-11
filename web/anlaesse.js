@@ -113,52 +113,100 @@ function occasionText(l) {
 }
 
 // ---------- Überblick "Anlässe & Trends" (Firmensuche) -------------------------
+// Branchen, die im Branchenkalender nichts aussagen
+const TREND_SKIP = new Set(["betrieb"]);
+// Häufen sich durch Datenimporte, sind aber selten Außenwerbe-Kunden
+const FRESH_SKIP = new Set(["kita", "schule", "privatschule", "hochschule", "bank"]);
+
 function renderTrends() {
   const panel = $("#trends-panel");
   const data = state.kreisData[$("#kreis").value];
   panel.hidden = !data || state.tab !== "search" || !!state.starView || !!state.similar;
-  if (panel.hidden || !panel.open) return;
+  if (panel.hidden) return;
+  const per = trendCounts(data);
+  const sum = $("#trends-sum");
+  if (sum) sum.innerHTML = trendsSummary(per);
+  if (!panel.open) return;
   ensureExtraData();
   const content = $("#trends-content");
   const editorOpen = content.querySelector("#season-editor:not([hidden])");
-  content.innerHTML = trendsHtml(data);
+  content.innerHTML = trendsHtml(per);
   if (editorOpen) content.querySelector("#season-editor").replaceWith(editorOpen);
 }
 
-function trendsHtml(data) {
+function trendCounts(data) {
   const since = monthsAgo(3);
   const per = {};
   for (const l of data.leads) {
-    if (l.chain) continue;
+    if (l.chain || TREND_SKIP.has(l.category)) continue;
     const c = (per[l.category] ||= { n: 0, hiring: 0, fresh: 0, jubi: 0 });
     c.n++;
     if (l.ws?.jobs || l.ws?.kar) c.hiring++;
     if (newReason(l, since)) c.fresh++;
     if (jubilee(l)) c.jubi++;
   }
-  const name = (id) => state.meta.categories.find((c) => c.id === id)?.name || id;
-  const chip = (id, text, extra = "") => `<button class="chip" data-trend-cat="${esc(id)}" ${extra}>${esc(text)}</button>`;
-  const top = (key, min) => Object.entries(per).filter(([, c]) => c[key] >= min).sort((a, b) => b[1][key] - a[1][key]).slice(0, 6);
-  const seasons = seasonsNow().list.map((s) => `<div class="trend-season${s.urgent ? " urgent" : ""}"><b>${esc(s.label)}</b> <span class="sub">ab ${MONTHS[s.start.getMonth()]}${s.urgent ? " – jetzt dringend" : ""}</span>
-    <div>${s.cats.filter((c) => per[c]).map((c) => chip(c, `${name(c)} (${per[c].n})`)).join("")}</div></div>`).join("");
-  const hiring = top("hiring", 2).map(([c, v]) => chip(c, `${name(c)}: ${v.hiring}`, 'data-trend-hiring="1"')).join("");
-  const fresh = top("fresh", 2).map(([c, v]) => chip(c, `${name(c)}: ${v.fresh} neu`)).join("");
+  return per;
+}
+
+function trendsSummary(per) {
+  const urgent = seasonsNow().list.filter((s) => s.urgent && s.cats.some((c) => per[c])).length;
+  const jubis = Object.values(per).reduce((s, c) => s + c.jubi, 0);
+  const exp = state.expansion ? expansionFor($("#kreis").value).filter((n) => n.kreise?.includes($("#kreis").value)).length : 0;
+  return [urgent && `<span class="ts urgent">${urgent} ${urgent === 1 ? "Thema" : "Themen"} jetzt dringend</span>`,
+    exp && `<span class="ts">${exp} Expansionsmeldungen</span>`,
+    jubis && `<span class="ts">${jubis} Jubiläen</span>`].filter(Boolean).join("");
+}
+
+const trendChip = (id, text, n, extra = "") =>
+  `<button class="chip" data-trend-cat="${esc(id)}" ${extra}><span>${esc(text)}</span><span class="n">${n}</span></button>`;
+
+// Höchstens `max` Chips zeigen, den Rest hinter "+N weitere"
+function chipRow(chips, max = 4) {
+  if (chips.length <= max) return `<div class="chips">${chips.join("")}</div>`;
+  return `<div class="chips">${chips.slice(0, max).join("")}<details class="chips-more"><summary>+${chips.length - max} weitere</summary>${chips.slice(max).join("")}</details></div>`;
+}
+
+// Kacheln einzeln einklappbar; zugeklappte werden gemerkt
+const cardClosed = () => new Set(load("trendCardsClosed", []));
+const card = (id, title) => `<details class="tr-card" data-card="${id}"${cardClosed().has(id) ? "" : " open"}><summary><h4>${title}</h4></summary>`;
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (!d.matches?.("details.tr-card")) return;
+  const closed = cardClosed();
+  d.open ? closed.delete(d.dataset.card) : closed.add(d.dataset.card);
+  store("trendCardsClosed", [...closed]);
+}, true);
+
+function trendsHtml(per) {
+  const top = (key, min, skip) => Object.entries(per).filter(([c, v]) => v[key] >= min && !skip?.has(c)).sort((a, b) => b[1][key] - a[1][key]).slice(0, 6);
+  const seasons = seasonsNow().list.map((s) => {
+    const cats = s.cats.filter((c) => per[c]).sort((a, b) => per[b].n - per[a].n);
+    if (!cats.length) return "";
+    return `<div class="trend-season">
+      <div class="ts-head"><b>${esc(s.label)}</b>${s.urgent ? '<span class="tag-urgent">jetzt dringend</span>' : ""}<span class="sub">ab ${MONTHS[s.start.getMonth()]}</span></div>
+      ${chipRow(cats.map((c) => trendChip(c, catName(c), per[c].n)))}</div>`;
+  }).join("");
+  const hiring = top("hiring", 2).map(([c, v]) => trendChip(c, catName(c), v.hiring, 'data-trend-hiring="1"'));
+  const fresh = top("fresh", 2, FRESH_SKIP).map(([c, v]) => trendChip(c, catName(c), v.fresh));
   const jubis = Object.values(per).reduce((s, c) => s + c.jubi, 0);
   const stats = pipelineStats();
   const good = Object.entries(stats).filter(([, s]) => s.good >= 2).sort((a, b) => b[1].good - a[1].good).slice(0, 5)
-    .map(([c, s]) => chip(c, `${name(c)}: ${s.good}× Erfolg`)).join("");
-  return `    <div class="trends-grid">
-      <div><div class="label">Saison und Vorlauf</div>${seasons || '<span class="sub">Gerade keine Saison in Sicht.</span>'}
-        <a href="#" id="season-edit" class="small">Kalender anpassen</a></div>
-      <div><div class="label">Recruiting</div>${hiring || '<span class="sub">Noch zu wenig Daten aus dem Website-Check.</span>'}
-        <div class="label">Neu erfasst oder eröffnet (3 Monate)</div>${fresh || '<span class="sub">Keine Häufung.</span>'}
-        <div class="label">Firmenjubiläen</div>${jubis ? `<button class="chip" id="trend-jubi">${jubis} Betriebe zeigen</button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}
-        ${good ? `<div class="label">Erfolgreiche Branchen</div>${good}` : ""}</div>
-    </div>
-    ${expansionTeaser($("#kreis").value)}
-    <div class="label">Große Betreiber im Kreis</div>
-    ${operatorsHtml($("#kreis").value)}
-    <div id="season-editor" hidden></div>`;
+    .map(([c, s]) => trendChip(c, catName(c), `${s.good}×`));
+  const ags = $("#kreis").value;
+  const block = (title, hint, chips, empty) => `<div class="tr-block"><div class="tr-label">${title}${hint ? ` <span class="sub">${hint}</span>` : ""}</div>${chips.length ? chipRow(chips, 3) : `<span class="sub">${empty}</span>`}</div>`;
+  return `<div class="tr-cards">
+      ${card("saison", "📅 Saison &amp; Vorlauf")}
+        ${seasons || '<span class="sub">Gerade keine Saison in Sicht.</span>'}
+        <a href="#" id="season-edit" class="small">Kalender anpassen</a>
+        <div id="season-editor" hidden></div></details>
+      ${card("signale", "📈 Signale im Kreis")}
+        ${block("Suchen Personal", "laut Website", hiring, "Noch zu wenig Daten aus dem Website-Check.")}
+        ${block("Neu erfasst oder eröffnet", "letzte 3 Monate", fresh, "Keine Häufung.")}
+        <div class="tr-block"><div class="tr-label">Firmenjubiläen</div>${jubis ? `<button class="chip" id="trend-jubi"><span>Betriebe mit Jubiläum zeigen</span><span class="n">${jubis}</span></button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}</div>
+        ${good.length ? block("Erfolgreiche Branchen", "aus deiner Pipeline", good, "") : ""}</details>
+      ${card("expansion", "🚀 Kommt bald / Expansion")}${expansionTeaser(ags) || '<span class="sub">Gerade keine Meldungen für diesen Kreis.</span>'}</details>
+      ${card("betreiber", "🏢 Große Betreiber im Kreis")}${operatorsHtml(ags)}</details>
+    </div>`;
 }
 
 function seasonEditorHtml() {
@@ -255,27 +303,32 @@ function ensureExtraData() {
 
 const expansionFor = (ags) => (state.expansion || []).filter((n) => !n.kreise?.length || n.kreise.includes(ags));
 
+// Webagenturen und CMS-Hinweise aus dem Impressum sind keine Betreiber
+const NOT_OPERATOR_JS = /\b(built by|powered by|produkt der|design by|webdesign|realisiert|realisation|umsetzung|programmierung|weblication|s-communication|wordpress|jimdo|wix)\b/i;
+const LEGAL_ONLY = /^(aktiengesellschaft|gmbh|ag|kg|ug|e\.?\s?v\.?|gmbh & co\.? kg)\b/i;
+const realOperators = () => (state.operators || []).filter((o) => !NOT_OPERATOR_JS.test(o.f) && !LEGAL_ONLY.test(o.f.trim()));
+
 function operatorsHtml(ags) {
-  const ops = (state.operators || []).filter((o) => o.kreise[ags]).slice(0, 10);
-  if (!ops.length) return '<span class="sub">Werden aus den Impressum-Daten erfasst.</span>';
-  const name = (id) => state.meta.categories.find((c) => c.id === id)?.name || id;
-  const chips = ops.map((o) => `<button class="chip${state.openOperator === o.f ? " on" : ""}" data-operator="${esc(o.f)}"
-    title="${esc(o.cats.map(name).join(", "))}">${esc(o.f)} · ${o.n} Standorte${Object.keys(o.kreise).length > 1 ? `, ${Object.keys(o.kreise).length} Kreise` : ""}${o.marken > 1 ? `, ${o.marken} Marken` : ""}</button>`).join("");
+  const all = realOperators().filter((o) => o.kreise[ags]);
+  if (!all.length) return '<span class="sub">Werden aus den Impressum-Daten erfasst.</span>';
+  const show = state.opsAll ? all.slice(0, 20) : all.slice(0, 6);
+  const rows = show.map((o) => `<button class="op-row${state.openOperator === o.f ? " on" : ""}" data-operator="${esc(o.f)}"
+    title="${esc(o.cats.map(catName).join(", "))}"><span class="op-name">${esc(o.f)}</span><span class="op-n">${o.kreise[ags]} hier</span><span class="op-n sub">${o.n} in BW</span></button>`).join("");
+  const more = all.length > 6 ? `<a href="#" id="ops-more" class="small">${state.opsAll ? "weniger" : `alle ${Math.min(all.length, 20)} zeigen`}</a>` : "";
   const open = (state.operators || []).find((o) => o.f === state.openOperator);
   const detail = open ? `<div class="operator-detail"><b>${esc(open.f)}</b>${open.sitz ? ` · Sitz laut Impressum: ${esc(open.sitz)}` : ""}
-    · ${open.n} Standorte${open.jobs ? ` · bis zu ${open.jobs} offene Stellen` : ""}<div class="sub">Branchen: ${esc(open.cats.map(name).join(", "))}</div>
+    · ${open.n} Standorte${open.jobs ? ` · bis zu ${open.jobs} offene Stellen` : ""}<div class="sub">Branchen: ${esc(open.cats.map(catName).join(", "))}</div>
     <ul>${open.m.map(([id, n, k, city]) => `<li>${esc(n)} <span class="sub">${esc(city)} · ${esc(kreisName(k))}</span></li>`).join("")}</ul>
     ${open.n > open.m.length ? `<div class="sub">… und ${open.n - open.m.length} weitere</div>` : ""}</div>` : "";
-  return chips + detail;
+  return `<div class="op-list">${rows}</div>${more}${detail}`;
 }
 
 function expansionTeaser(ags) {
   const items = expansionFor(ags).filter((n) => n.kreise?.includes(ags));
   if (!items.length) return "";
-  return `<div class="label">🚀 Kommt bald / Expansion (Fachpresse & Ankündigungen)</div>
-    ${items.slice(0, 4).map((n) => `<div class="exp-item"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
-      <span class="sub"> · ${esc(n.source)} · ${fmtDate(n.published)}</span>${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}</div>`).join("")}
-    ${items.length > 4 ? `<a href="#" id="exp-more" class="small">alle ${items.length} im News-Radar</a>` : ""}`;
+  return `${items.slice(0, 4).map((n) => `<div class="exp-item"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a>
+      <div class="sub">${esc(n.source)} · ${fmtDate(n.published)}${isFranchise({ name: n.title }) ? ' <span class="badge franchise">Franchise</span>' : ""}</div></div>`).join("")}
+    ${items.length > 4 ? `<a href="#" id="exp-more" class="small">alle ${items.length} im News-Radar →</a>` : ""}`;
 }
 
 function expansionNewsHtml(ags) {
@@ -292,5 +345,6 @@ function expansionNewsHtml(ags) {
 document.addEventListener("click", (e) => {
   const op = e.target.closest("[data-operator]");
   if (op) { e.preventDefault(); state.openOperator = state.openOperator === op.dataset.operator ? null : op.dataset.operator; render(); return; }
+  if (e.target.closest("#ops-more")) { e.preventDefault(); state.opsAll = !state.opsAll; render(); return; }
   if (e.target.closest("#exp-more")) { e.preventDefault(); switchTab("news"); render(); }
 });
