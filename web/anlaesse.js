@@ -194,7 +194,13 @@ function trendsHtml(per) {
     .map(([c, s]) => trendChip(c, catName(c), `${s.good}×`));
   const ags = $("#kreis").value;
   const block = (title, hint, chips, empty) => `<div class="tr-block"><div class="tr-label">${title}${hint ? ` <span class="sub">${hint}</span>` : ""}</div>${chips.length ? chipRow(chips, 3) : `<span class="sub">${empty}</span>`}</div>`;
+  // Feste Spalten: links Expansion + Betreiber, rechts Saison + Signale
   return `<div class="tr-cards">
+    <div class="tr-col">
+      ${card("expansion", "🚀 Kommt bald / Expansion")}${expansionTeaser(ags) || '<span class="sub">Gerade keine Meldungen für diesen Kreis.</span>'}</details>
+      ${card("betreiber", "🏢 Große Betreiber im Kreis")}${operatorsHtml(ags)}</details>
+    </div>
+    <div class="tr-col">
       ${card("saison", "📅 Saison &amp; Vorlauf")}
         ${seasons || '<span class="sub">Gerade keine Saison in Sicht.</span>'}
         <a href="#" id="season-edit" class="small">Kalender anpassen</a>
@@ -204,8 +210,7 @@ function trendsHtml(per) {
         ${block("Neu erfasst oder eröffnet", "letzte 3 Monate", fresh, "Keine Häufung.")}
         <div class="tr-block"><div class="tr-label">Firmenjubiläen</div>${jubis ? `<button class="chip" id="trend-jubi"><span>Betriebe mit Jubiläum zeigen</span><span class="n">${jubis}</span></button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}</div>
         ${good.length ? block("Erfolgreiche Branchen", "aus deiner Pipeline", good, "") : ""}</details>
-      ${card("expansion", "🚀 Kommt bald / Expansion")}${expansionTeaser(ags) || '<span class="sub">Gerade keine Meldungen für diesen Kreis.</span>'}</details>
-      ${card("betreiber", "🏢 Große Betreiber im Kreis")}${operatorsHtml(ags)}</details>
+    </div>
     </div>`;
 }
 

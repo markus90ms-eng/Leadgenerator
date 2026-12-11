@@ -497,3 +497,9 @@ aside section.filter-on > .fold-head .fold-arrow::before { color: #a8470b; }
   .table-wrap { max-height: calc(100vh - var(--head-h, 64px) - 24px); overflow: auto; overscroll-behavior: auto; }
   .table-wrap thead th { position: sticky; top: 0; z-index: 3; box-shadow: inset 0 -2px 0 var(--line); }
 }
+/* Zwei feste Spalten, damit Kacheln beim Zuklappen nicht die Seite wechseln */
+.tr-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; columns: auto; align-items: start; }
+.tr-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tr-col > .tr-card { margin-bottom: 0; }
+@media (max-width: 1100px) { .tr-cards { grid-template-columns: 1fr; } }
+.tr-col > .tr-card { align-self: stretch; }
