@@ -13,6 +13,7 @@ let messeLoading = false;
 function initMessen() {
   $("#messe-text").addEventListener("input", renderMessen);
   $("#messe-city").addEventListener("change", renderMessen);
+  $("#messe-type").addEventListener("change", renderMessen);
 }
 
 async function loadMessen() {
@@ -46,9 +47,10 @@ function renderMessen() {
   const today = messeDay.format(new Date());
   const text = $("#messe-text").value.trim().toLocaleLowerCase("de");
   const city = $("#messe-city").value;
-  const rows = messeEvents.filter((e) => e.end >= today && (!city || e.city === city)
+  const careerOnly = $("#messe-type").value === "career";
+  const rows = messeEvents.filter((e) => e.end >= today && (!city || e.city === city) && (!careerOnly || e.career)
     && `${e.name} ${e.city} ${e.topic}`.toLocaleLowerCase("de").includes(text));
-  $("#summary").innerHTML = `<b>Messekalender Baden-Württemberg</b> · Auswahl · ${rows.length} ${rows.length === 1 ? "Termin" : "Termine"}`;
+  $("#summary").innerHTML = `<b>Messekalender Baden-Württemberg</b> · ${rows.length} ${rows.length === 1 ? "Termin" : "Termine"}`;
   if (!rows.length) {
     $("#results").innerHTML = '<div class="empty">Keine kommenden Messen für diese Auswahl.</div>';
     return;
