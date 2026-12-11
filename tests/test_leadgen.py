@@ -170,6 +170,62 @@ class OverpassTest(unittest.TestCase):
         groups = {g for g, _ in GROUPS}
         self.assertTrue(all(c["group"] in groups for c in CATEGORIES.values()))
 
+    def test_industry_search_refines_generic_company_with_explicit_trade(self):
+        query = overpass.build_query("08115", ["catering"])
+        self.assertIn('nwr["office"="company"]["name"~"', query)
+        self.assertIn('partyservice', query)
+        element = {"type": "node", "id": 1, "tags": {"office": "company", "name": "Esskultur Catering GmbH"}}
+        with mock.patch.object(overpass, "run_query", return_value={"elements": [element]}):
+            self.assertEqual(overpass.search("08115", ["catering"])[0]["category"], "catering")
+        element["tags"]["name"] = "Esskultur GmbH"
+        self.assertEqual(overpass.element_to_lead(element, "08115")["category"], "betrieb")
+        element["tags"]["name"] = "Schreinerei und Zimmerei Maier"
+        self.assertEqual(overpass.element_to_lead(element, "08115")["category"], "betrieb")
+        element["tags"].update({"name": "Esskultur Catering", "amenity": "restaurant"})
+        self.assertEqual(overpass.element_to_lead(element, "08115")["category"], "restaurant")
+
+    def test_specialized_health_legal_and_retail_categories(self):
+        for tags, category in (
+            ({"shop": "chemist"}, "parfuemerie"),
+            ({"shop": "wholesale"}, "industrie"),
+            ({"amenity": "pharmacy", "shop": "medical_supply"}, "apotheke"),
+            ({"amenity": "dentist"}, "zahnarzt"),
+            ({"amenity": "hospital"}, "klinik"),
+            ({"healthcare": "doctor"}, "arzt"),
+            ({"office": "company", "healthcare": "audiologist"}, "optiker"),
+            ({"office": "notary_public_office"}, "anwalt"),
+            ({"office": "tax"}, "steuer"),
+        ):
+            with self.subTest(tags=tags):
+                self.assertEqual(classify(tags), category)
+        for primary, hierarchy, category in (
+            ("drugstore", ["pharmacy_and_drug_store"], "parfuemerie"),
+            ("orthodontics", ["specialized_health_care"], "zahnarzt"),
+            ("hospital", ["specialized_health_care"], "klinik"),
+            ("private_school", ["educational_facility"], "privatschule"),
+            ("corporate_or_business_office", ["b2b_service"], "betrieb"),
+            ("manufacturer", ["b2b_service"], "industrie"),
+            ("professional_service", [], "betrieb"),
+            ("business_consulting", ["professional_service"], "beratung"),
+            ("university_housing", ["lodging"], None),
+            ("unknown_campus_feature", ["education", "educational_facility"], None),
+        ):
+            with self.subTest(primary=primary):
+                self.assertEqual(classify_overture(primary, hierarchy), category)
+
+    def test_generic_duplicate_adopts_specific_category_only_with_matching_name(self):
+        primary = {"name": "Esskultur GmbH", "category": "betrieb", "kind": "Firma",
+                   "lat": 48.7, "lon": 9.0, "phone": "0711123456"}
+        extra = {**primary, "name": "Esskultur", "category": "catering", "kind": "Catering"}
+        merged, duplicates = overture.merge([primary.copy()], [extra])
+        self.assertEqual(duplicates, 1)
+        self.assertEqual((merged[0]["category"], merged[0]["kind"]), ("catering", "Catering"))
+        for candidate in ({**extra, "name": "Andere Firma"}, {**extra, "unsure": True}):
+            merged, _ = overture.merge([primary.copy()], [candidate])
+            self.assertEqual(merged[0]["category"], "betrieb")
+        merged, _ = overture.merge([{**primary, "category": "restaurant"}], [extra])
+        self.assertEqual(merged[0]["category"], "restaurant")
+
     def test_parse_and_detect_new(self):
         with mock.patch.object(overpass, "run_query", return_value=OVERPASS_RESPONSE):
             leads = overpass.search("08115", [])

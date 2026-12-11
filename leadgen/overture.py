@@ -9,7 +9,7 @@ Ausschnitt Baden-Württemberg. Benötigt das Paket `pyarrow`.
 
 import re
 
-from .categories import classify_overture, fix_category, overture_kind
+from .categories import CATEGORIES, classify_overture, fix_category, overture_kind
 
 BUCKET = "overturemaps-us-west-2"
 REGION = "us-west-2"
@@ -181,7 +181,9 @@ def merge(primary, extra, contact_radius=300, name_radius=150):
     Gleich ist ein Betrieb, wenn Telefon oder Website übereinstimmen und er in
     der Nähe liegt, oder wenn der Name sehr ähnlich ist und er nah dran liegt.
     Bei einer Dublette werden fehlende Kontaktdaten im vorhandenen Eintrag
-    ergänzt. Gibt (zusammengeführte Liste, Anzahl Dubletten) zurück."""
+    ergänzt. Eine allgemeine Einstufung wird bei gleichem Namen und einem
+    verlässlichen, spezifischen Overture-Eintrag verfeinert. Gibt (zusammengeführte
+    Liste, Anzahl Dubletten) zurück."""
     by_phone, by_domain, grid = {}, {}, {}
     out = []
 
@@ -230,6 +232,13 @@ def merge(primary, extra, contact_radius=300, name_radius=150):
         for key in ("phone", "website", "email", "address", "city"):
             if not match.get(key) and lead.get(key):
                 match[key] = lead[key]
+        candidate = CATEGORIES.get(lead.get("category"))
+        if (match.get("category") == "betrieb" and candidate and not candidate["fallback"]
+                and not (lead.get("unsure") or lead.get("u"))):
+            tokens = name_tokens(lead["name"])
+            if tokens and tokens == name_tokens(match["name"]):
+                match["category"] = candidate["id"]
+                match["kind"] = lead.get("kind", "")
         if match.get("unsure") and not lead.get("unsure"):
             match["unsure"] = False
     return out, dupes
