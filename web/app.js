@@ -518,18 +518,11 @@ function updateFoldDots() {
   search.toggleAttribute("data-active", searchActive);
   search.setAttribute("aria-label", searchLabel);
   search.title = searchLabel;
-  let active = 0;
   document.querySelectorAll("aside section[data-fold]").forEach((sec) => {
     const changed = !sec.hidden && foldActive(sec);
     sec.querySelector(".fold-dot")?.toggleAttribute("hidden", !changed);
     sec.classList.toggle("filter-on", changed);
-    if (changed && sec.closest("#advanced-filters")) active++;
   });
-  $("#advanced-filters")?.classList.toggle("filter-on", active > 0);
-  const count = $("#active-filter-count");
-  count.hidden = !active;
-  count.textContent = active;
-  count.setAttribute("aria-label", `${active} Filterbereiche aktiv`);
 }
 
 function initFolds() {

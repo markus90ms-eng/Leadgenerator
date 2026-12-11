@@ -340,11 +340,9 @@ aside .search-fields label.check { min-height: 24px; margin: 0; padding-right: 2
 #company-search[open] > summary::before { content: "▾"; }
 #company-search > summary:hover, #company-search > summary[data-active] { background: var(--accent-soft); }
 body:is([data-tab=search], [data-tab=new]) #company-search > summary { position: absolute; top: 0; right: 0; }
-#advanced-filters { border-top: 1px solid var(--line); padding-top: 8px; }
-#advanced-filters > summary, .exp-box > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
-#advanced-filters[open] > summary { margin-bottom: 8px; }
+#advanced-filters { display: contents; }
+.exp-box > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
 #company-search input { margin-top: 6px; }
-#active-filter-count { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
 
 .toolbar { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .toolbar .actions { flex-wrap: wrap; }
@@ -429,14 +427,11 @@ body { background: linear-gradient(180deg, #dfe5ee 0, var(--bg) 260px) no-repeat
 aside, .toolbar, .table-wrap, .empty, #trends-panel, .news-item { border-color: transparent; box-shadow: 0 1px 2px rgba(8,32,74,.06), 0 4px 14px rgba(8,32,74,.06); }
 /* Aktiver Filter: ganze Kopfzeile orange markiert statt nur Punkt */
 aside section.filter-on > .fold-head,
-#advanced-filters.filter-on > summary,
 #company-search > summary[data-active] {
   background: var(--orange-soft); border-left: 3px solid var(--orange);
   border-radius: 4px; padding-left: 8px; padding-right: 6px; margin-left: -11px; }
 aside section.filter-on > .fold-head .fold-toggle,
-aside section.filter-on > .fold-head .fold-arrow::before,
-#advanced-filters.filter-on > summary { color: #a8470b; }
-#active-filter-count { background: var(--orange); color: #fff; font-weight: 700; }
+aside section.filter-on > .fold-head .fold-arrow::before { color: #a8470b; }
 /* Knöpfe unverändert (bisheriges Blau) */
 .ib.p { background: #0b5cad; border-color: #0b5cad; color: #fff; }
 .ib.m { background: #e6effa; color: #0b5cad; border-color: #0b5cad; }
