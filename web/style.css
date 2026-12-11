@@ -84,11 +84,12 @@ td select { min-width: 120px; }
 .backup button, .backup label.btn { font-size: 12px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; font-weight: 400; margin: 0; }
 .checklist .count { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .media-groups { margin: 2px 0 6px; }
-td.near { min-width: 125px; font-variant-numeric: tabular-nums; }
-.near-btn { all: unset; cursor: pointer; display: block; padding: 4px 6px; margin: -4px -6px; border-radius: 6px; }
-.near-btn:hover, .near-btn:focus-visible { background: var(--accent-soft); outline: none; }
-.near-btn::after { content: "Details ▸"; color: var(--accent); font-size: 12px; }
-.near-btn.open::after { content: "Details ▾"; }
+th[data-sort=near_count] { width: 1%; white-space: normal; }
+td.near { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.near-btn { display: inline-flex; align-items: center; gap: 5px; padding: 3px 4px; margin: -3px -4px; border: 0; background: transparent; text-align: left; }
+.near-btn:hover, .near-btn:focus-visible { background: var(--accent-soft); }
+.near-distance { display: block; }
+.near-arrow { color: var(--accent); }
 tr.near-detail td { background: #f7f9fc; padding: 0; }
 .near-box { position: sticky; left: 0; box-sizing: border-box; width: var(--wrap-w, 100%); padding: 10px 14px 14px; }
 .near-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
