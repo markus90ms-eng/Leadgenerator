@@ -339,3 +339,24 @@ aside .search-fields label.check { margin-top: 10px; }
 .lead-action-links { display: flex; flex-wrap: wrap; gap: 5px; padding-top: 4px; }
 tr.row-main td:first-child { padding-left: 12px; }
 .table-wrap tr.row-main:hover, .table-wrap tr.row-main:focus-within { background: #f7faff; }
+
+/* Messekalender */
+body[data-tab=messen] .layout { grid-template-columns: minmax(0, 1fr); padding: 16px 20px; }
+body[data-tab=messen] main { width: min(100%, 1050px); margin-inline: auto; }
+body[data-tab=messen] aside, body[data-tab=messen] .aside-handle,
+body[data-tab=messen] #map, body[data-tab=messen] #status-msg,
+body[data-tab=messen] .toolbar .actions { display: none; }
+#messe-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+#messe-filters label { flex: 1 1 180px; max-width: 440px; font-weight: 600; }
+#messe-filters input, #messe-filters select { display: block; margin-top: 4px; }
+.messe-month { margin: 20px 0; }
+.messe-month h2 { font-size: 15px; margin: 0 0 8px; }
+.messe-month ul { list-style: none; padding: 0; margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.messe-event { display: grid; grid-template-columns: minmax(175px, .7fr) minmax(0, 1.5fr) auto; align-items: center; gap: 16px; padding: 12px 14px; }
+.messe-event + .messe-event { border-top: 1px solid var(--line); }
+.messe-event h3 { font-size: 15px; margin: 0; }
+.messe-event span { color: var(--muted); font-size: 13px; }
+.messe-date { font-variant-numeric: tabular-nums; }
+@media (max-width: 650px) {
+  .messe-event { grid-template-columns: 1fr; gap: 4px; }
+}

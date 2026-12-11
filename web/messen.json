@@ -1,0 +1,154 @@
+[
+  {
+    "name": "CMT",
+    "city": "Stuttgart",
+    "topic": "Tourismus und Caravaning",
+    "start": "2027-01-16",
+    "end": "2027-01-24",
+    "url": "https://www.messe-stuttgart.de/cmt/"
+  },
+  {
+    "name": "MOTORRADWELT BODENSEE",
+    "city": "Friedrichshafen",
+    "topic": "Motorrad und Zubehör",
+    "start": "2027-01-29",
+    "end": "2027-01-31",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "R+T",
+    "city": "Stuttgart",
+    "topic": "Rollläden, Tore und Sonnenschutz",
+    "start": "2027-02-15",
+    "end": "2027-02-19",
+    "url": "https://www.messe-stuttgart.de/r-t/"
+  },
+  {
+    "name": "art karlsruhe",
+    "city": "Karlsruhe",
+    "topic": "Kunst und Galerien",
+    "start": "2027-02-18",
+    "end": "2027-02-21",
+    "url": "https://www.art-karlsruhe.de/de/"
+  },
+  {
+    "name": "BodenseeKreativ Messe",
+    "city": "Friedrichshafen",
+    "topic": "Kreativbedarf und Handarbeit",
+    "start": "2027-02-20",
+    "end": "2027-02-21",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "GETEC",
+    "city": "Freiburg im Breisgau",
+    "topic": "Gebäude, Energie und Sanierung",
+    "start": "2027-02-26",
+    "end": "2027-02-28",
+    "url": "https://www.getec-freiburg.de/"
+  },
+  {
+    "name": "all about automation",
+    "city": "Friedrichshafen",
+    "topic": "Industrieautomation",
+    "start": "2027-03-02",
+    "end": "2027-03-03",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "AQUA-FISCH",
+    "city": "Friedrichshafen",
+    "topic": "Angeln und Aquaristik",
+    "start": "2027-03-05",
+    "end": "2027-03-07",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "LogiMAT",
+    "city": "Stuttgart",
+    "topic": "Intralogistik und Materialfluss",
+    "start": "2027-03-16",
+    "end": "2027-03-18",
+    "url": "https://www.logimat-messe.de/de"
+  },
+  {
+    "name": "IBO",
+    "city": "Friedrichshafen",
+    "topic": "Verbrauchermesse, Bauen, Garten und Reisen",
+    "start": "2027-03-17",
+    "end": "2027-03-21",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "AERO Friedrichshafen",
+    "city": "Friedrichshafen",
+    "topic": "Allgemeine Luftfahrt",
+    "start": "2027-04-14",
+    "end": "2027-04-17",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "FORST live",
+    "city": "Offenburg",
+    "topic": "Forsttechnik und erneuerbare Energien",
+    "start": "2027-04-23",
+    "end": "2027-04-25",
+    "url": "https://www.forst-live.de/"
+  },
+  {
+    "name": "Maimarkt Mannheim",
+    "city": "Mannheim",
+    "topic": "Verbrauchermesse, Bauen, Wohnen und Freizeit",
+    "start": "2027-04-24",
+    "end": "2027-05-04",
+    "url": "https://www.maimarkt.de/"
+  },
+  {
+    "name": "RETRO CLASSICS",
+    "city": "Stuttgart",
+    "topic": "Oldtimer und Fahrkultur",
+    "start": "2027-04-29",
+    "end": "2027-05-02",
+    "url": "https://www.retro-classics.de/"
+  },
+  {
+    "name": "TUNING WORLD BODENSEE",
+    "city": "Friedrichshafen",
+    "topic": "Fahrzeugtuning und Zubehör",
+    "start": "2027-05-06",
+    "end": "2027-05-09",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "REHAB Karlsruhe",
+    "city": "Karlsruhe",
+    "topic": "Rehabilitation, Therapie und Pflege",
+    "start": "2027-05-13",
+    "end": "2027-05-15",
+    "url": "https://www.rehab-karlsruhe.com/de/"
+  },
+  {
+    "name": "Südwest Messe",
+    "city": "Villingen-Schwenningen",
+    "topic": "Verbrauchermesse, Haushalt und Freizeit",
+    "start": "2027-05-26",
+    "end": "2027-05-30",
+    "url": "https://www.suedwest-messe.de/"
+  },
+  {
+    "name": "KLASSIKWELT BODENSEE",
+    "city": "Friedrichshafen",
+    "topic": "Oldtimer und historische Mobilität",
+    "start": "2027-06-04",
+    "end": "2027-06-06",
+    "url": "https://www.messe-friedrichshafen.de/messe-events/veranstaltungskalender"
+  },
+  {
+    "name": "Fakuma",
+    "city": "Friedrichshafen",
+    "topic": "Kunststoffverarbeitung",
+    "start": "2027-10-11",
+    "end": "2027-10-15",
+    "url": "https://www.fakuma-messe.de/"
+  }
+]
