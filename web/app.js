@@ -18,10 +18,11 @@ const state = {
   markers: null,
 };
 const $ = (sel) => document.querySelector(sel);
-const STATUSES = ["neu", "interessant", "kontaktiert", "termin", "angebot", "kunde", "kein_interesse", "kollege"];
+const STATUSES = ["neu", "interessant", "kontaktiert", "termin", "angebot", "kunde", "kein_interesse", "kollege", "zentrale_ausserhalb"];
 const STATUS_LABELS = {
   neu: "Neu", interessant: "Interessant", kontaktiert: "Kontaktiert", termin: "Termin",
   angebot: "Angebot", kunde: "Kunde", kein_interesse: "Kein Interesse", kollege: "Kollege dran",
+  zentrale_ausserhalb: "Zentrale außerhalb des Gebiets",
 };
 
 function esc(value) {
@@ -960,10 +961,10 @@ function rowHtml(l, ownIds = ownMatchIds()) {
 const PIPE_TABS = [
   ["alle", "Alle aktiven"], ["interessant", "Interessant"], ["kontaktiert", "Kontaktiert"], ["termin", "Termin"],
   ["angebot", "Angebot"], ["kunde", "Kunde"], ["kein_interesse", "Kein Interesse"], ["kollege", "Kollege dran"],
-  ["notiz", "Nur Notiz"],
+  ["zentrale_ausserhalb", STATUS_LABELS.zentrale_ausserhalb], ["notiz", "Nur Notiz"],
 ];
-// "Alle aktiven": alles außer Kunde, Kein Interesse, Kollege
-const pipeTabMatches = (p, tab) => tab === "alle" ? !["kunde", "kein_interesse", "kollege", "neu"].includes(p.status)
+// „Alle aktiven“ zeigt Leads mit laufender Akquise.
+const pipeTabMatches = (p, tab) => tab === "alle" ? !["kunde", "kein_interesse", "kollege", "zentrale_ausserhalb", "neu"].includes(p.status)
   : tab === "notiz" ? p.status === "neu" : p.status === tab;
 const doneCount = (rows) => rows.filter((l) => l.status !== "neu").length;
 
