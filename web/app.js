@@ -705,7 +705,8 @@ function switchTab(tab) {
   $("#pipe-tabs").hidden = tab !== "pipeline";
   renderQueue();
   if (state.meta?.categories && $("#cats").children.length) renderCats(); // Zähler je Ansicht
-  render();
+  if (tab === "messen") renderMessen();
+  else render();
   if (tab === "eigene" && document.body.classList.contains("app")) render(); // App: Abgleich mit der Firmensuche macht der PC
   else if (tab === "eigene") {
     syncOwnWithSearch().catch(() => {}).then(ensureOwnKreise).then(() => state.tab === "eigene" && render());
@@ -722,6 +723,7 @@ async function loadKreis() {
     renderMediaFilter(); renderCats(); return render();
   }
   if (!info?.count) {
+    if (state.tab === "messen") return;
     $("#results").innerHTML = "";
     $("#summary").textContent = "";
     return message(`Für ${kreisName(ags)} liegen noch keine Daten vor. Die nächste Aktualisierung läuft automatisch.`);
@@ -814,11 +816,10 @@ function filtered(rows) {
 }
 
 function render() {
-  if (!state.meta) return;
+  if (!state.meta || state.tab === "messen") return;
   updateFoldDots();
   renderTrends();
   $("#sort-by").value = state.sort.key;
-  if (state.tab === "messen") return renderMessen();
   if (state.tab === "news") return renderNews();
   if (state.tab === "sfonly") return sfsOnlyRender();
   const all = currentRows();
