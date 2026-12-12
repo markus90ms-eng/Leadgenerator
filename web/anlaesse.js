@@ -157,8 +157,13 @@ function trendsSummary(per) {
     jubis && `<span class="ts">${jubis} Jubiläen</span>`].filter(Boolean).join("");
 }
 
+// Aktiv = genau diese eine Branche ist gerade ausgewählt
+function onlyCatSelected() {
+  const on = [...document.querySelectorAll("#cats input[value]:checked")];
+  return on.length === 1 ? on[0].value : null;
+}
 const trendChip = (id, text, n, extra = "") =>
-  `<button class="chip" data-trend-cat="${esc(id)}" ${extra}><span>${esc(text)}</span><span class="n">${n}</span></button>`;
+  `<button class="chip${onlyCatSelected() === id && (!extra.includes("trend-hiring") || $("#hiring").checked) ? " on" : ""}" data-trend-cat="${esc(id)}" ${extra}><span>${esc(text)}</span><span class="n">${n}</span></button>`;
 
 // Höchstens `max` Chips zeigen, den Rest hinter "+N weitere"
 function chipRow(chips, max = 4) {
@@ -208,7 +213,7 @@ function trendsHtml(per) {
       ${card("signale", "📈 Signale im Kreis")}
         ${block("Suchen Personal", "laut Website", hiring, "Noch zu wenig Daten aus dem Website-Check.")}
         ${block("Neu erfasst oder eröffnet", "letzte 3 Monate", fresh, "Keine Häufung.")}
-        <div class="tr-block"><div class="tr-label">Firmenjubiläen</div>${jubis ? `<button class="chip" id="trend-jubi"><span>Betriebe mit Jubiläum zeigen</span><span class="n">${jubis}</span></button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}</div>
+        <div class="tr-block"><div class="tr-label">Firmenjubiläen</div>${jubis ? `<button class="chip${$("#jubi-only").checked ? " on" : ""}" id="trend-jubi"><span>Betriebe mit Jubiläum zeigen</span><span class="n">${jubis}</span></button>` : '<span class="sub">Werden nach und nach erfasst (Website-Check).</span>'}</div>
         ${good.length ? block("Erfolgreiche Branchen", "aus deiner Pipeline", good, "") : ""}</details>
     </div>
     </div>`;
@@ -232,11 +237,18 @@ document.addEventListener("click", (e) => {
   const chip = e.target.closest("[data-trend-cat]");
   if (chip) {
     e.preventDefault();
+    // Nochmal klicken = wieder alle Branchen
+    if (chip.classList.contains("on")) {
+      if (chip.dataset.trendHiring) $("#hiring").checked = false;
+      document.querySelectorAll("#cats input[value]").forEach((i) => (i.checked = true));
+      catsChanged();
+      return;
+    }
     if (chip.dataset.trendHiring) $("#hiring").checked = true;
     onlyCategory(chip.dataset.trendCat);
     return;
   }
-  if (e.target.closest("#trend-jubi")) { e.preventDefault(); $("#jubi-only").checked = true; state.limit = 200; render(); return; }
+  if (e.target.closest("#trend-jubi")) { e.preventDefault(); const j = $("#jubi-only"); j.checked = !j.checked; state.limit = 200; render(); return; }
   if (e.target.closest("#season-edit")) {
     e.preventDefault();
     const ed = $("#season-editor");

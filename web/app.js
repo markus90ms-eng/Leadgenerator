@@ -1154,6 +1154,7 @@ function renderNews() {
 function toggleMap() {
   const el = $("#map");
   el.hidden = !el.hidden;
+  $("#toggle-map").classList.toggle("on", !el.hidden);
   if (!el.hidden && !state.map && window.L) {
     state.map = L.map("map").setView([48.66, 9.0], 8);
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {

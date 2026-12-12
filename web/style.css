@@ -507,3 +507,13 @@ td.contact .person { font-weight: 600; color: var(--navy); white-space: nowrap; 
 td.contact .person .sub { font-weight: 400; font-size: 11px; }
 td.contact .person .sub { display: block; }
 .li-logo { display: inline-block; font: 700 10px/14px system-ui, sans-serif; width: 14px; text-align: center; border-radius: 3px; background: #0a66c2; color: #fff; margin-right: 2px; }
+
+/* Aktiv = Orange (Ströer CI): gilt für alle Knöpfe, die gerade eingeschaltet sind */
+.op-row.on, .op-row.on:hover,
+.chip.on, .tr-card .chip.on, .tr-card .chip.on:hover,
+.pipe-tabs button.active,
+.grp-btn.open, .grp-btn.open:hover,
+#toggle-map.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+.op-row.on .op-name, .op-row.on .op-n, .op-row.on .sub { color: #fff; }
+.tr-card .chip.on .n, .op-row.on .n { background: rgba(255,255,255,.25); color: #fff; }
+.pipe-tabs button.active .count { color: #fff; }
