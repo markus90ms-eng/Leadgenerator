@@ -517,3 +517,21 @@ td.contact .person .sub { display: block; }
 .op-row.on .op-name, .op-row.on .op-n, .op-row.on .sub { color: #fff; }
 .tr-card .chip.on .n, .op-row.on .n { background: rgba(255,255,255,.25); color: #fff; }
 .pipe-tabs button.active .count { color: #fff; }
+
+/* Aussteller im Messekalender wie in der Firmensuche */
+.messe-lead-col { width: 44px; text-align: center; }
+.messe-lead-btn { all: unset; cursor: pointer; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--line); color: var(--navy); font-size: 14px; }
+.messe-lead-btn:hover { border-color: var(--navy); background: var(--accent-soft); }
+.messe-lead-btn[aria-expanded=true] { background: var(--orange); border-color: var(--orange); color: #fff; transform: rotate(90deg); }
+.messe-exhibitor-table { max-height: 70vh; }
+.messe-lead-row > td { background: #f6f8fb; padding: 10px; }
+.messe-lead-note { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.messe-lead-box .table-wrap { max-height: none; overflow: auto; }
+.messe-lead-box thead th { position: static; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.messe-exhibitor-table > table { width: 100%; table-layout: fixed; }
+.messe-exhibitor-table > table > thead th:nth-child(1) { width: 34%; }
+.messe-exhibitor-table > table > thead th:nth-child(2) { width: 30%; }
+.messe-exhibitor-table > table > thead th.messe-lead-col { width: 56px; }
+.messe-lead-box { min-width: 0; }
+.messe-lead-box .table-wrap table { table-layout: auto; min-width: 980px; }

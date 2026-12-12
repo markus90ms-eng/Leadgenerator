@@ -929,24 +929,27 @@ function render() {
     render();
   }));
   $("#more")?.addEventListener("click", () => { state.limit += 200; render(); });
-  const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+  bindLeadActions(document, Object.fromEntries(rows.map((r) => [r.id, r])), render);
+  updateMap(rows);
+}
+
+// Knöpfe einer Lead-Zeile verdrahten (Firmensuche, Pipeline, Aussteller im Messekalender)
+function bindLeadActions(root, byId, rerender) {
   fitNearBoxes();
-  document.querySelectorAll("button[data-near]").forEach((b) => (b.onclick = () => {
+  root.querySelectorAll("button[data-near]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.near;
     state.openNear.has(id) ? state.openNear.delete(id) : state.openNear.add(id);
-    render();
+    rerender();
     $(`button[data-near="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
   }));
-  document.querySelectorAll("button[data-del]").forEach((b) => (b.onclick = () => deleteOwn(b.dataset.del)));
-  document.querySelectorAll("button[data-pitch]").forEach((b) => (b.onclick = () => openPitch(byId[b.dataset.pitch])));
-  document.querySelectorAll("button[data-fundament]").forEach((b) => (b.onclick = () => openFundament(byId[b.dataset.fundament])));
-  document.querySelectorAll("button[data-grp]").forEach((b) => (b.onclick = () => toggleGroup(byId[b.dataset.grp])));
-  document.querySelectorAll("button[data-hide]").forEach((b) => (b.onclick = () => toggleHidden(byId[b.dataset.hide])));
-  document.querySelectorAll("[data-mail]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); openMail(byId[b.dataset.mail]); }));
-  document.querySelectorAll("button[data-focus]").forEach((b) => (b.onclick = () => focusOnMap(byId[b.dataset.focus])));
-  document.querySelectorAll("select[data-id]").forEach((s) => (s.onchange = () => save(byId[s.dataset.id], { status: s.value })));
-  document.querySelectorAll("textarea[data-id]").forEach((t) => (t.onchange = () => save(byId[t.dataset.id], { notes: t.value })));
-  updateMap(rows);
+  root.querySelectorAll("button[data-pitch]").forEach((b) => (b.onclick = () => openPitch(byId[b.dataset.pitch])));
+  root.querySelectorAll("button[data-fundament]").forEach((b) => (b.onclick = () => openFundament(byId[b.dataset.fundament])));
+  root.querySelectorAll("button[data-grp]").forEach((b) => (b.onclick = () => toggleGroup(byId[b.dataset.grp])));
+  root.querySelectorAll("button[data-hide]").forEach((b) => (b.onclick = () => toggleHidden(byId[b.dataset.hide])));
+  root.querySelectorAll("[data-mail]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); openMail(byId[b.dataset.mail]); }));
+  root.querySelectorAll("button[data-focus]").forEach((b) => (b.onclick = () => focusOnMap(byId[b.dataset.focus])));
+  root.querySelectorAll("select[data-id]").forEach((s) => (s.onchange = () => save(byId[s.dataset.id], { status: s.value })));
+  root.querySelectorAll("textarea[data-id]").forEach((t) => (t.onchange = () => save(byId[t.dataset.id], { notes: t.value })));
 }
 
 // "07031720996" -> "07031 720996" (Vorwahlen auf 1 wie 0711/0621 sind kürzer)

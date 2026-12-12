@@ -29,7 +29,7 @@ async function toggleMesseExhibitors(button) {
       <input type="search" class="messe-exhibitor-search" aria-label="Ausstellerliste durchsuchen" placeholder="Aussteller, Ort oder Stand">
       <div class="messe-exhibitor-table" tabindex="0" role="region" aria-label="Ausstellerliste">
         <table>
-          <thead><tr><th>Aussteller</th><th>Geschäftsadresse / Firmenort</th><th>Messestand</th><th>Link</th></tr></thead>
+          <thead><tr><th>Aussteller</th><th>Geschäftsadresse / Firmenort</th><th>Messestand</th><th class="messe-lead-col"><span class="sr-only">Wie in der Firmensuche zeigen</span></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>`;
@@ -43,15 +43,100 @@ async function toggleMesseExhibitors(button) {
         <td>${esc(row.name)}</td>
         <td>${esc(row.address || row.location || "–")}</td>
         <td>${esc(row.stand || "–")}</td>
-        <td>${row.website ? `<a href="${esc(row.website)}" target="_blank" rel="noopener">Website ↗</a>` : ""}${row.profile ? ` <a href="${esc(row.profile)}" target="_blank" rel="noopener">Quelle ↗</a>` : ""}</td>
+        <td class="messe-lead-col"><button type="button" class="messe-lead-btn" data-exhibitor-lead="${data.rows.indexOf(row)}"
+          aria-expanded="false" title="Wie in der Firmensuche zeigen: Score, Kontakt, Pitch, Status">▸</button></td>
       </tr>`).join("") || '<tr><td colspan="4">Keine passenden Aussteller.</td></tr>';
     };
     search.addEventListener("input", renderRows);
+    body.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-exhibitor-lead]");
+      if (b) toggleExhibitorLead(b, data.rows[+b.dataset.exhibitorLead], key, button.closest(".messe-event"));
+    });
     renderRows();
     panel.dataset.loaded = "1";
   } catch {
     exhibitorLoads.delete(key);
     panel.textContent = "Aussteller konnten nicht geladen werden. Erneut aufklappen oder das Veranstalterverzeichnis öffnen.";
+  }
+}
+
+// ---------- Aussteller wie in der Firmensuche zeigen ----------------------
+// Zuordnung zur Firmensuche nur bei Website-Treffer oder Name + gleicher PLZ.
+const messeLeadCache = new Map();
+const LEAD_COLS = ["Score", "Betrieb", "Branche", "Adresse", "Kontakt", "Aktionen", "Status / Notiz", "Ströer im Umkreis"];
+
+async function ensureKreisLoaded(ags) {
+  if (!state.kreisData[ags]) {
+    const companies = await getJson(`data/kreis/${ags}.json`);
+    for (const l of companies.leads) l.kreis = ags;
+    state.kreisData[ags] = companies;
+  }
+  if (!state.stroeerData[ags]) {
+    state.stroeerData[ags] = await getJson(`data/stroeer/${ags}.json`).catch(() => ({ items: [] }));
+    state.nearIndex = null;
+  }
+}
+
+async function exhibitorLead(row, key, idx, eventEl) {
+  // Stabile ID über den Namen: gleiche Firma auf mehreren Messen = ein Pipeline-Eintrag
+  const id = "messe:" + row.name.toLocaleLowerCase("de").replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-|-$/g, "");
+  if (messeLeadCache.has(id)) return messeLeadCache.get(id);
+  const meta = await getSearchMeta();
+  const where = row.address || row.location || "";
+  const plz = where.match(/\b(\d{5})\b/)?.[1] || "";
+  const inGermany = !row.location || /Deutschland/.test(row.location);
+  const ags = inGermany ? meta.plz?.[plz]?.[0] || "" : "";
+  // Domains der Messe selbst (Ausstellerprofil) sagen nichts über die Firma
+  const own = new Set([...eventEl.querySelectorAll("a[href]")].map((a) => normDomain(a.href)));
+  const domains = [row.website, row.profile].map((u) => normDomain(u || "")).filter((d) => d && !own.has(d));
+  let lead = null;
+  if (ags) {
+    await loadShards([ags]);
+    const hit = findCandidates(searchIndex, { phones: [], domains, emails: [], names: [row.name], plz, kreis: ags, address: where }, row.name)
+      .find((c) => c.kreis === ags && (c.why.includes("Website") || (c.why.includes("Name") && c.why.includes("PLZ"))));
+    if (hit) {
+      await ensureKreisLoaded(ags);
+      lead = state.kreisData[ags].leads.find((l) => l.id === hit.id) || null;
+    }
+  }
+  const city = where.replace(/,?\s*Deutschland$/, "").replace(/^\d{5}\s*/, "").trim();
+  const result = lead ? { lead, found: true } : { found: false, lead: {
+    id, name: row.name, kind: `Aussteller${row.stand ? " · " + row.stand : ""}`, category: "", kreis: ags,
+    address: row.address || where, city, website: row.website || (domains[0] ? "https://" + domains[0] : ""),
+    source_link: row.profile || "" } };
+  messeLeadCache.set(id, result);
+  return result;
+}
+
+async function toggleExhibitorLead(button, row, key, eventEl) {
+  const tr = button.closest("tr");
+  const next = tr.nextElementSibling;
+  if (next?.classList.contains("messe-lead-row")) {
+    next.remove();
+    button.setAttribute("aria-expanded", "false");
+    return;
+  }
+  button.setAttribute("aria-expanded", "true");
+  const detail = document.createElement("tr");
+  detail.className = "messe-lead-row";
+  detail.innerHTML = `<td colspan="4"><p class="sub">Wird mit der Firmensuche abgeglichen …</p></td>`;
+  tr.after(detail);
+  try {
+    const { lead, found } = await exhibitorLead(row, key, +button.dataset.exhibitorLead, eventEl);
+    const draw = () => {
+      const l = enrich(lead, monthsAgo(12));
+      const note = found
+        ? `✓ In der Firmensuche gefunden · ${esc(kreisName(l.kreis))}`
+        : l.kreis ? `Nicht sicher in der Firmensuche gefunden – Angaben aus dem Ausstellerverzeichnis (${esc(kreisName(l.kreis))})`
+          : "Firmensitz außerhalb Baden-Württembergs – Angaben aus dem Ausstellerverzeichnis";
+      detail.innerHTML = `<td colspan="4"><div class="messe-lead-box"><p class="messe-lead-note">${note}</p>
+        <div class="table-wrap"><table><thead><tr>${LEAD_COLS.map((c) => `<th>${c}</th>`).join("")}</tr></thead>
+        <tbody>${rowHtml(l)}${state.openNear.has(l.id) && l.near?.count ? nearDetailHtml(l, LEAD_COLS.length) : ""}</tbody></table></div></div></td>`;
+      bindLeadActions(detail, { [l.id]: l }, draw);
+    };
+    draw();
+  } catch {
+    detail.innerHTML = `<td colspan="4"><p class="sub">Abgleich fehlgeschlagen – bitte erneut aufklappen.</p></td>`;
   }
 }
 
