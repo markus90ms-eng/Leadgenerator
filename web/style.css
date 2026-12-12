@@ -371,7 +371,7 @@ body[data-tab=messen] .toolbar .actions { display: none; }
 .messe-organizer { grid-column: 4; }
 .messe-event + .messe-event { border-top: 1px solid var(--line); }
 .messe-event h3 { font-size: 15px; margin: 0; }
-.messe-event span { color: var(--muted); font-size: 13px; }
+.messe-event > div > span { color: var(--muted); font-size: 13px; }
 .messe-date { font-variant-numeric: tabular-nums; }
 @media (max-width: 650px) {
   .messe-event { grid-template-columns: 1fr; gap: 4px; }
