@@ -1,42 +1,21 @@
-"""Testlauf 4 (nur Lesen): Ausstellerverzeichnisse – robots.txt und Seitenaufbau prüfen."""
-import os, re, sys, urllib.parse, urllib.robotparser
+"""Testlauf 5 (nur Lesen): Datenquelle des CMT-Ausstellerverzeichnisses finden."""
+import os, re, sys, urllib.parse
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from leadgen import webcheck
 
-SITES = {
-    "messe-stuttgart": "https://www.messe-stuttgart.de/cmt/ausstellung/unternehmen-produkte/ausstellerverzeichnis/",
-    "art-karlsruhe": "https://ausstellerverzeichnis.art-karlsruhe.de/vis/v1/de/search?oid=95&lang=1&_query=&f_type=profile",
-}
-for name, url in SITES.items():
-    root = "{0.scheme}://{0.netloc}".format(urllib.parse.urlsplit(url))
-    print(f"===== {name} {root}")
-    got = webcheck.fetch(root + "/robots.txt")
-    rob = got[1] if got else ""
-    print("ROBOTS-ANFANG\n" + rob[:3000] + "\nROBOTS-ENDE")
-    rp = urllib.robotparser.RobotFileParser(); rp.parse(rob.splitlines())
-    print("ERLAUBT verzeichnis:", rp.can_fetch(webcheck.ROBOT_NAME, url), "| crawl-delay:", rp.crawl_delay(webcheck.ROBOT_NAME))
-    page = webcheck.fetch(url, timeout=20)
-    if not page:
-        print("SEITE: nicht abrufbar"); continue
-    final, html = page
-    print("SEITE", final, len(html), "Zeichen")
-    links = sorted(set(re.findall(r'href="([^"]+)"', html)))
-    prof = [l for l in links if re.search(r"aussteller|exhibitor|profile|/vis/", l, re.I)]
-    print("PROFIL-LINKS", len(prof)); [print("  L", l[:160]) for l in prof[:40]]
-    for m in re.findall(r'(?:data-[a-z-]*(?:url|api|src)[a-z-]*|src)="([^"]+)"', html)[:40]:
-        print("  SRC", m[:160])
-    for m in re.findall(r'https?://[^"\'\s<>]*(?:api|json|search)[^"\'\s<>]*', html)[:30]:
-        print("  API?", m[:160])
-    txt = webcheck.text_of(html)
-    print("TEXT", txt[:1500])
-    # erstes Profil testweise öffnen (nur wenn robots erlaubt)
-    for l in prof[:3]:
-        full = urllib.parse.urljoin(final, l)
-        if full.rstrip("/") == final.rstrip("/") or not rp.can_fetch(webcheck.ROBOT_NAME, full):
-            continue
-        p = webcheck.fetch(full, timeout=20)
-        if p:
-            t = webcheck.text_of(p[1])
-            print("PROFIL", full, "\n   ", t[:1200])
-            print("   EXTERNE LINKS", [x for x in re.findall(r'href="(https?://[^"]+)"', p[1]) if urllib.parse.urlsplit(x).netloc not in full][:25])
-            break
+URL = "https://www.messe-stuttgart.de/cmt/ausstellung/unternehmen-produkte/ausstellerverzeichnis/"
+final, html = webcheck.fetch(URL, timeout=20)
+for m in re.finditer(r"<(iframe|div|section|script)[^>]*(?:exhib|ausstell|data-api|data-src|data-url|vue|app)[^>]*>", html, re.I):
+    print("TAG", m.group(0)[:400])
+for m in re.finditer(r"(?:iframe|frame)[^>]+src=\"([^\"]+)\"", html, re.I):
+    print("IFRAME", m.group(1))
+idx = [m.start() for m in re.finditer(r"Ausstellerverzeichnis", html)]
+for i in idx[-3:]:
+    print("UMGEBUNG", re.sub(r"\s+", " ", html[i-600:i+900]))
+for js in ["https://www.messe-stuttgart.de/assets/Generated/main.min.js",
+           "https://cdnlmsmkdb3maindev.azureedge.net/web/plus_project/master/assets/generated/main.js"]:
+    got = webcheck.fetch(js, timeout=30)
+    print("JS", js, len(got[1]) if got else None)
+    if got:
+        for m in sorted(set(re.findall(r"[\"'`]((?:https?:)?//[^\"'`\s]{6,}|/api/[^\"'`\s]+|/[a-z0-9_/-]*(?:exhibitor|aussteller|search|catalog)[a-z0-9_/.-]*)[\"'`]", got[1], re.I)))[:80]:
+            print("   URL", m[:200])
