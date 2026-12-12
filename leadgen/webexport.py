@@ -18,7 +18,7 @@ import urllib.request
 from collections import Counter
 from datetime import date, timedelta
 
-from . import ratsinfo, news, osmimport, overture, stroeer, webcheck
+from . import aussteller, ratsinfo, news, osmimport, overture, stroeer, webcheck
 from .categories import CATEGORIES, GROUPS
 from .regions import KREISE
 
@@ -341,6 +341,34 @@ def webcheck_targets(leads_by_kreis, cache, today, recheck_days=webcheck.RECHECK
     return main + extra[:refresh]
 
 
+def exhibitor_targets(exhibitors, cache, today, recheck_days=webcheck.RECHECK_DAYS):
+    """Websites der Messe-Aussteller aus BW, die noch nicht (aktuell) geprüft sind."""
+    stale = (date.fromisoformat(today) - timedelta(days=recheck_days)).isoformat()
+    out = {}
+    for rows in exhibitors.values():
+        for row in rows or []:
+            d = own_domain(row)
+            prev = cache.get(d)
+            if not d or not aussteller.is_bw(row) or d in out:
+                continue
+            if prev and webcheck.is_current(prev) and prev.get("d", "") > stale:
+                continue
+            out[d] = row["website"]
+    return list(out.items())
+
+
+def write_exhibitors(out, previous_base, exhibitors, cache, today):
+    """Ausstellerlisten schreiben; nicht erreichbar -> Stand vom letzten Lauf."""
+    for key, rows in exhibitors.items():
+        path = f"data/aussteller/{key}.json"
+        if rows:
+            write(out, path, aussteller.payload(key, aussteller.add_contacts(rows, cache), today))
+        else:
+            prev = fetch_previous(previous_base, path)
+            if prev:
+                write(out, path, prev)
+
+
 def load_webcheck_cache(base):
     cache = {}
     for c in "0123456789abcdef":
@@ -568,12 +596,17 @@ def main(argv=None):
 
     # 2. Website-Check (schrittweise, jede Nacht ein Teil) und Signale ergänzen
     cache = load_webcheck_cache(args.previous)
+    exhibitors = {key: aussteller.fetch(key, log=lambda m: print(m, flush=True)) for key in aussteller.MESSEN}
     if args.webcheck_max > 0:
-        targets = webcheck_targets(merged, cache, today)
+        # Aussteller aus BW zuerst (aktive Werber), dann die übrigen Websites
+        targets = exhibitor_targets(exhibitors, cache, today) + webcheck_targets(merged, cache, today)
+        seen = set()
+        targets = [t for t in targets if t[0] not in seen and not seen.add(t[0])]
         print(f"Website-Check: {len(cache)} bekannt, {len(targets)} offen", flush=True)
         webcheck.run(targets, cache, today, max_count=args.webcheck_max, max_seconds=args.webcheck_minutes * 60,
                      log=lambda m: print(m, flush=True))
     write_webcheck_cache(args.out, cache)
+    write_exhibitors(args.out, args.previous, exhibitors, cache, today)
     add_signals(merged, cache, plz_table(list(merged.items())))
     groups = build_groups(merged)
     write_groups(args.out, groups)

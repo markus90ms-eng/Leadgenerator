@@ -21,7 +21,8 @@ async function toggleMesseExhibitors(button) {
 
   const key = button.dataset.exhibitorToggle;
   panel.textContent = "Aussteller werden geladen …";
-  if (!exhibitorLoads.has(key)) exhibitorLoads.set(key, getJson(`aussteller/${key}.json`));
+  // Nächtlich aktualisierte Liste (mit Kontaktdaten) zuerst, sonst die mitgelieferte
+  if (!exhibitorLoads.has(key)) exhibitorLoads.set(key, getJson(`data/aussteller/${key}.json`).catch(() => getJson(`aussteller/${key}.json`)));
   try {
     const data = await exhibitorLoads.get(key);
     if (panel.dataset.loaded) return;
@@ -37,7 +38,7 @@ async function toggleMesseExhibitors(button) {
     const body = panel.querySelector("tbody");
     const renderRows = () => {
       const term = search.value.trim().toLocaleLowerCase("de");
-      const rows = data.rows.filter((row) => [row.name, row.address, row.location, row.stand].join(" ")
+      const rows = data.rows.filter((row) => [row.name, row.address, row.location, row.stand, row.about].join(" ")
         .toLocaleLowerCase("de").includes(term));
       body.innerHTML = rows.map((row) => `<tr>
         <td>${esc(row.name)}</td>
@@ -96,14 +97,19 @@ async function exhibitorLead(row, key, idx, eventEl) {
       .find((c) => c.kreis === ags && (c.why.includes("Website") || (c.why.includes("Name") && c.why.includes("PLZ"))));
     if (hit) {
       await ensureKreisLoaded(ags);
-      lead = state.kreisData[ags].leads.find((l) => l.id === hit.id) || null;
+      const found = state.kreisData[ags].leads.find((l) => l.id === hit.id);
+      // Lücken mit den Angaben aus dem Ausstellerverzeichnis füllen
+      if (found) lead = { ...found, phone: found.phone || row.phone, email: found.email || row.email, website: found.website || row.website,
+        ws: found.ws?.imp?.gf || !row.gf ? found.ws : { ...found.ws, imp: { ...found.ws?.imp, gf: row.gf } } };
     }
   }
   const city = where.replace(/,?\s*Deutschland$/, "").replace(/^\d{5}\s*/, "").trim();
   const result = lead ? { lead, found: true } : { found: false, lead: {
-    id, name: row.name, kind: `Aussteller${row.stand ? " · " + row.stand : ""}`, category: "", kreis: ags,
-    address: row.address || where, city, website: row.website || (domains[0] ? "https://" + domains[0] : ""),
-    source_link: row.profile || "" } };
+    id, name: row.name, kind: [row.about, row.stand && "Stand " + row.stand].filter(Boolean).join(" · ") || "Aussteller",
+    category: "", kreis: ags, address: row.address || where, city, phone: row.phone || "", email: row.email || "",
+    website: row.website || (domains[0] ? "https://" + domains[0] : ""), source_link: row.profile || "",
+    ...(row.gf ? { ws: { imp: { gf: row.gf } } } : {}) } };
+  result.bw = inGermany && /^(6[89]|7\d|8[89]|97)/.test(plz);
   messeLeadCache.set(id, result);
   return result;
 }
@@ -122,12 +128,12 @@ async function toggleExhibitorLead(button, row, key, eventEl) {
   detail.innerHTML = `<td colspan="4"><p class="sub">Wird mit der Firmensuche abgeglichen …</p></td>`;
   tr.after(detail);
   try {
-    const { lead, found } = await exhibitorLead(row, key, +button.dataset.exhibitorLead, eventEl);
+    const { lead, found, bw } = await exhibitorLead(row, key, +button.dataset.exhibitorLead, eventEl);
     const draw = () => {
       const l = enrich(lead, monthsAgo(12));
       const note = found
         ? `✓ In der Firmensuche gefunden · ${esc(kreisName(l.kreis))}`
-        : l.kreis ? `Nicht sicher in der Firmensuche gefunden – Angaben aus dem Ausstellerverzeichnis (${esc(kreisName(l.kreis))})`
+        : bw ? `Nicht sicher in der Firmensuche gefunden – Angaben aus dem Ausstellerverzeichnis${l.kreis ? ` (${esc(kreisName(l.kreis))})` : ""}`
           : "Firmensitz außerhalb Baden-Württembergs – Angaben aus dem Ausstellerverzeichnis";
       detail.innerHTML = `<td colspan="4"><div class="messe-lead-box"><p class="messe-lead-note">${note}</p>
         <div class="table-wrap"><table><thead><tr>${LEAD_COLS.map((c) => `<th>${c}</th>`).join("")}</tr></thead>

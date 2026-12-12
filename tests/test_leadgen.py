@@ -348,12 +348,16 @@ class WebExportTest(unittest.TestCase):
             with mock.patch.object(news, "search_news", lambda ags, topics=None, days=30: real(ags, topics, days, fetch=lambda u: RSS)), \
                     mock.patch.object(news, "search_expansion", lambda days=90: real_exp(days, fetch=lambda u: RSS_EXPANSION)), \
                     mock.patch.object(ratsinfo, "harvest", lambda days=120, log=print: []), \
+                    mock.patch("leadgen.aussteller._get_json", side_effect=lambda url, timeout=60: (
+                        {"orgas": AusstellerTest.ORGAS} if "organizations" in url else {"halls": AusstellerTest.HALLS})), \
                     mock.patch.object(overture, "read_places", fake_overture_read), \
                     mock.patch.object(webcheck, "fetch", fake_web_fetch), \
                     mock.patch.object(webexport, "fetch_previous",
                                       lambda base, path: prev if path == "data/kreis/08115.json" else None):
                 with mock.patch.object(stroeer.Client, "get", side_effect=fake_stroeer_get):
                     self.assertEqual(webexport.main(["--out", out, "--pbf", MINI_OSM, "--previous", "x"]), 0)
+            with open(os.path.join(out, "data", "aussteller", "cmt-2027.json"), encoding="utf-8") as fh:
+                self.assertEqual(len(json.load(fh)["rows"]), 3)
             leads = {}
             for name in ("08115.json", "08115-unsicher.json"):
                 with open(os.path.join(out, "data/kreis", name), encoding="utf-8") as fh:
@@ -612,3 +616,44 @@ class ServerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AusstellerTest(unittest.TestCase):
+    ORGAS = [
+        {"id": "1", "n": "ACE - Auto Club Europa e.V.", "a": "Schmidener Str. 227", "pc": "70374", "c": "Stuttgart",
+         "co": "Deutschland", "ph": "+49 711 - 5 30 32 31", "m": "promo@ace.de", "w": "www.ace.de",
+         "sl": "https://www.linkedin.com/company/ace", "dt": "Automobilclub", "s": [{"r": "012__1A38B"}, {"r": "06__6B15"}]},
+        {"id": "2", "n": "ACCURA Versicherungsmakler GmbH", "a": "Eichendorffstr. 134", "pc": "90491", "c": "Nürnberg",
+         "co": "Deutschland", "w": "https://www.accura.de/", "s": [{"r": "03__3A02"}]},
+        {"id": "3", "n": "ACR Brändli AG", "pc": "5330", "c": "Bad Zurzach", "co": "Schweiz", "w": "keine Angabe"},
+    ]
+    HALLS = [{"n": "Halle 1 Galerie", "s": [{"id": "012__1A38B", "n": "1A38B", "ln": "Halle 1 Galerie | 1A38B"}]},
+             {"n": "Halle 6", "s": [{"id": "06__6B15", "n": "6B15", "ln": "Halle 6 | 6B15"}]}]
+
+    def test_rows_from_eventcloud(self):
+        from leadgen import aussteller
+        rows = aussteller.rows_from_eventcloud(self.ORGAS, self.HALLS)
+        ace = next(r for r in rows if r["id"] == "1")
+        self.assertEqual(ace["name"], "ACE - Auto Club Europa e.V.")
+        self.assertEqual(ace["address"], "Schmidener Str. 227, 70374 Stuttgart")
+        self.assertEqual(ace["stand"], "Halle 1 Galerie | 1A38B · Halle 6 | 6B15")
+        self.assertEqual(ace["website"], "https://www.ace.de")
+        self.assertEqual(ace["email"], "promo@ace.de")
+        self.assertTrue(aussteller.is_bw(ace))
+        accura = next(r for r in rows if r["id"] == "2")
+        self.assertFalse(aussteller.is_bw(accura))  # Nürnberg
+        acr = next(r for r in rows if r["id"] == "3")
+        self.assertNotIn("website", acr)  # "keine Angabe" ist keine Adresse
+        self.assertFalse(aussteller.is_bw(acr))
+        self.assertNotIn("stand", acr)  # Stand unbekannt -> Feld fehlt
+
+    def test_exhibitor_targets_and_contacts(self):
+        from leadgen import aussteller, webexport
+        rows = aussteller.rows_from_eventcloud(self.ORGAS, self.HALLS)
+        cache = {"accura.de": {"d": "2026-12-01", "v": webcheck.VERSION}}
+        self.assertEqual(webexport.exhibitor_targets({"cmt-2027": rows}, cache, "2026-12-12"),
+                         [("ace.de", "https://www.ace.de")])
+        cache["ace.de"] = {"d": "2026-12-12", "v": webcheck.VERSION, "imp": {"gf": [["Max Muster", "Vorstand"]]}}
+        self.assertEqual(webexport.exhibitor_targets({"cmt-2027": rows}, cache, "2026-12-12"), [])
+        aussteller.add_contacts(rows, cache)
+        self.assertEqual(next(r for r in rows if r["id"] == "1")["gf"], [["Max Muster", "Vorstand"]])

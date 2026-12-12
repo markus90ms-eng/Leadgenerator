@@ -288,7 +288,7 @@ const impressumText = (imp) => [imp.f, imp.s, [imp.p, imp.o].filter(Boolean).joi
 
 function impressumBadge(l) {
   const imp = l.ws?.imp;
-  if (!imp) return "";
+  if (!imp || (!imp.f && !imp.p)) return ""; // nur Ansprechpartner (z. B. Messe-Aussteller): kein Sitz-Hinweis
   const tip = esc(`Laut Impressum der Website:\n${impressumText(imp).replace(/, /g, "\n")}`);
   const plz = (l.address || "").match(/\b\d{5}\b/)?.[0];
   if (imp.p && plz && imp.p !== plz) {
