@@ -1,4 +1,4 @@
-"""Testlauf 7 (nur Lesen): API-Adressen im Event-Cloud-Widget finden."""
+"""Testlauf 8 (nur Lesen): Such-Endpunkt im Event-Cloud-Widget."""
 import os, re, sys, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from leadgen import webcheck
@@ -9,8 +9,9 @@ def get(url):
         return r.read(4_000_000).decode("utf-8", "replace")
 
 js = get("https://widgets.event-cloud.com/brandings/cmt/launcher.js")
-for word in ["graphql", "apiUrl", "baseUrl", "api.", "/api", "exhibitor", "Exhibitor", "companies", "event-cloud.com", "converia", "cmt"]:
+for word in ["numresultrows", "getEnvironmentShort()", "topicName", ".json\"", "/entity", "entityId", "dataApi", "searchApi", "api-", "/rest", "fetch(\"".replace('"', "")]:
     hits = [m.start() for m in re.finditer(re.escape(word), js)]
     print(f"WORT {word}: {len(hits)}")
-    for i in hits[:6]:
-        print("   ", re.sub(r"\s+", " ", js[max(0, i-160):i+200]))
+    for i in hits[:5]:
+        print("   ", re.sub(r"\s+", " ", js[max(0, i-300):i+300]))
+print("JSON-PFADE", sorted(set(re.findall(r"[\"'`/]([A-Za-z0-9_/-]+\.json)", js)))[:80])
