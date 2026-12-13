@@ -1,7 +1,7 @@
 "use strict";
 
 // ---------- Statistik: Anrufe und Ergebnisse aus dem Status-Verlauf der Pipeline ----------
-// Gezählt werden Termin, Angebot, Nicht erreicht, Kunde und Kein Interesse.
+// Gezählt werden Termin, Angebot, Nicht erreicht, Kunde und Kein Interesse. „Kunde“ ist nie ein Anruf (nur Ergebnis).
 // Ungeeignet, Kollege dran und Zentrale entscheidet fließen nicht ein.
 const STAT_STATUS = new Set(["termin", "angebot", "nicht_erreicht", "kunde", "kein_interesse"]);
 const REACHED_FROM = new Set(["", "neu", "nicht_erreicht"]); // vorher nicht im Gespräch -> dieser Schritt war ein Anruf
@@ -29,7 +29,7 @@ function statEvents() {
     let prev = "";
     for (const h of p.hist || []) {
       if (STAT_STATUS.has(h.s) && dayOf(h.d) >= STATS_START) {
-        events.push({ day: dayOf(h.d), s: h.s, key, call: h.s === "nicht_erreicht" || REACHED_FROM.has(prev) });
+        events.push({ day: dayOf(h.d), s: h.s, key, call: h.s !== "kunde" && (h.s === "nicht_erreicht" || REACHED_FROM.has(prev)) });
       }
       prev = h.s;
     }
