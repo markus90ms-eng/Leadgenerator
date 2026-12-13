@@ -67,7 +67,7 @@ function jubilee(l) {
 }
 
 // ---------- Was in deiner Pipeline gut läuft ----------------------------------
-const GOOD_STATUS = new Set(["kunde", "angebot", "termin", "interessant"]);
+const GOOD_STATUS = new Set(["kunde", "angebot", "termin"]);
 let pipeStatsCache = { key: "", stats: {} };
 function pipelineStats() {
   const key = JSON.stringify(Object.values(state.pipeline).map((p) => [p.status, p.lead?.category]));

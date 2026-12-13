@@ -18,12 +18,40 @@ const state = {
   markers: null,
 };
 const $ = (sel) => document.querySelector(sel);
-const STATUSES = ["neu", "interessant", "kontaktiert", "termin", "angebot", "kunde", "kein_interesse", "kollege", "zentrale_ausserhalb"];
+const STATUSES = ["neu", "termin", "angebot", "nicht_erreicht", "kunde", "kein_interesse", "ungeeignet", "kollege", "zentrale_ausserhalb"];
 const STATUS_LABELS = {
-  neu: "Neu", interessant: "Interessant", kontaktiert: "Kontaktiert", termin: "Termin",
-  angebot: "Angebot", kunde: "Kunde", kein_interesse: "Kein Interesse", kollege: "Kollege dran",
-  zentrale_ausserhalb: "Zentrale außerhalb des Gebiets",
+  neu: "Neu", termin: "Termin", angebot: "Angebot", nicht_erreicht: "Nicht erreicht", kunde: "Kunde",
+  kein_interesse: "Kein Interesse", ungeeignet: "Ungeeignet", kollege: "Kollege dran", zentrale_ausserhalb: "Zentrale entscheidet",
 };
+const ACTIVE_STATUS = new Set(["termin", "angebot", "nicht_erreicht"]);
+const REASON_STATUS = new Set(["kein_interesse", "ungeeignet"]);
+const OLD_STATUS = { kontaktiert: "Kontaktiert", interessant: "Interessant" };
+const REASONS = { budget: "Kein Budget", zeitpunkt: "Falscher Zeitpunkt", medien: "Nutzt andere Medien",
+  bedarf: "Kein Bedarf", sonstiges: "Sonstiges" };
+const todayIso = () => new Date().toLocaleDateString("sv-SE");
+
+// Ältere Pipeline-Einträge auf das neue Format bringen (auch nach dem Abgleich mit dem Handy)
+function migratePipeline(pl) {
+  for (const p of Object.values(pl || {})) {
+    if (!p.log && p.notes) p.log = [{ d: (p.updated || todayIso()).slice(0, 10), t: p.notes }];
+    if (!p.hist && p.status && p.status !== "neu" && !OLD_STATUS[p.status]) p.hist = [{ d: p.updated || new Date().toISOString(), s: p.status === "verloren" ? "kein_interesse" : p.status }];
+    if (p.status === "verloren") p.status = "kein_interesse";
+    // Weggefallene Status: als Notiz behalten und heute zur Prüfung vorlegen
+    if (OLD_STATUS[p.status]) {
+      p.log = [{ d: todayIso(), t: `Früherer Status: ${OLD_STATUS[p.status]} – bitte neu einordnen` }, ...(p.log || [])];
+      p.due = p.due || todayIso();
+      p.status = "neu";
+    }
+  }
+  return pl;
+}
+
+// In n Werktagen (Sa/So übersprungen)
+function workdaysAhead(n) {
+  const d = new Date();
+  while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) n--; }
+  return d.toLocaleDateString("sv-SE");
+}
 
 function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -570,7 +598,7 @@ async function init() {
   if (new URLSearchParams(location.search).has("app") || matchMedia("(display-mode: standalone)").matches) {
     document.body.classList.add("app");
   }
-  state.pipeline = load("pipeline", {});
+  state.pipeline = migratePipeline(load("pipeline", {}));
   state.pipeTab = load("pipeTab", "alle");
   updatePipeBadge();
   initEigene();
@@ -664,7 +692,7 @@ async function init() {
   }));
 
   const startTab = document.body.classList.contains("app") ? "eigene" : location.hash.slice(1); // App: nur Eigene Leads
-  switchTab(["eigene", "search", "new", "news", "messen", "pipeline", "sfonly"].includes(startTab) ? startTab : "search");
+  switchTab(["eigene", "search", "new", "news", "messen", "pipeline", "stats", "sfonly"].includes(startTab) ? startTab : "search");
   if (!document.body.classList.contains("app")) loadKreis(); // App: keine Firmenliste laden (spart Speicher)
 }
 
@@ -747,7 +775,7 @@ function switchTab(tab) {
   document.querySelectorAll("aside [class*='only-']").forEach((el) => {
     el.hidden = !el.classList.contains("only-" + tab);
   });
-  const companyList = !["news", "messen", "sfonly"].includes(tab);
+  const companyList = !["news", "messen", "sfonly", "stats"].includes(tab);
   $("#sort-by").hidden = !companyList;
   $("#export").hidden = !companyList;
   $("#toggle-map").hidden = !companyList;
@@ -757,6 +785,7 @@ function switchTab(tab) {
   renderQueue();
   if (state.meta?.categories && $("#cats").children.length) renderCats(); // Zähler je Ansicht
   if (tab === "messen") renderMessen();
+  else if (tab === "stats") renderStats();
   else render();
   if (tab === "eigene" && document.body.classList.contains("app")) render(); // App: Abgleich mit der Firmensuche macht der PC
   else if (tab === "eigene") {
@@ -871,6 +900,7 @@ function filtered(rows) {
 
 function render() {
   if (!state.meta || state.tab === "messen") return;
+  if (state.tab === "stats") return renderStats();
   updateFoldDots();
   renderTrends();
   $("#sort-by").value = state.sort.key;
@@ -949,7 +979,21 @@ function bindLeadActions(root, byId, rerender) {
   root.querySelectorAll("[data-mail]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); openMail(byId[b.dataset.mail]); }));
   root.querySelectorAll("button[data-focus]").forEach((b) => (b.onclick = () => focusOnMap(byId[b.dataset.focus])));
   root.querySelectorAll("select[data-id]").forEach((s) => (s.onchange = () => save(byId[s.dataset.id], { status: s.value })));
-  root.querySelectorAll("textarea[data-id]").forEach((t) => (t.onchange = () => save(byId[t.dataset.id], { notes: t.value })));
+  root.querySelectorAll("input[data-note]").forEach((t) => (t.onkeydown = (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addNote(byId[t.dataset.note], t.value); }
+  }));
+  root.querySelectorAll("button[data-again]").forEach((b) => (b.onclick = () => save(byId[b.dataset.again], { status: "nicht_erreicht", again: true })));
+  root.querySelectorAll("input[data-due]").forEach((t) => (t.onchange = () => save(byId[t.dataset.due], { due: t.value })));
+  root.querySelectorAll("select[data-reason]").forEach((t) => (t.onchange = () => save(byId[t.dataset.reason], { reason: t.value })));
+  root.querySelectorAll("input[data-contact]").forEach((t) => {
+    const keep = () => {
+      const l = byId[t.dataset.contact];
+      const old = pipeEntry(l)?.contact || {};
+      if (t.value.trim() !== (old.name || "")) save(l, { contact: { ...old, name: t.value.trim() } });
+    };
+    t.onchange = keep;
+    t.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); keep(); } };
+  });
 }
 
 // "07031720996" -> "07031 720996" (Vorwahlen auf 1 wie 0711/0621 sind kürzer)
@@ -1021,8 +1065,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
     ${state.tab === "eigene" ? `<button class="ib del" data-del="${esc(l.id)}" title="Eigenen Lead löschen">Löschen</button>` : ""}
     </div></details>
   </div></td>
-    <td class="status-note"><select data-id="${esc(l.id)}" aria-label="Status">${statusOpts}</select>
-      <textarea data-id="${esc(l.id)}" rows="1" placeholder="Notiz …" aria-label="Notiz">${esc(l.notes)}</textarea></td>
+    <td class="status-note">${statusCellHtml(l, statusOpts)}</td>
     <td class="near">${l.near?.count
       ? `<button class="near-btn" data-near="${esc(l.id)}" aria-expanded="${state.openNear.has(l.id)}" title="Ströer-Flächen im Detail">
           <span><b>${l.near.count}</b> ${l.near.count === 1 ? "Fläche" : "Flächen"}
@@ -1033,15 +1076,38 @@ function rowHtml(l, ownIds = ownMatchIds()) {
   </tr>`;
 }
 
+function statusCellHtml(l, statusOpts) {
+  const p = pipeEntry(l) || {};
+  const id = esc(l.id);
+  const gf = l.ws?.imp?.gf?.[0]?.[0] || "";
+  const log = p.log || [];
+  const due = p.due || "";
+  const dueCls = due && due < todayIso() ? " over" : due === todayIso() ? " today" : "";
+  const fmt = (d) => d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.` : "";
+  const tries = (p.hist || []).filter((h) => h.s === "nicht_erreicht").length;
+  return `<select data-id="${id}" aria-label="Status">${statusOpts}</select>
+    ${p.updated && l.status !== "neu" ? `<div class="sn-meta">geändert ${fmt(p.updated.slice(0, 10))}${tries ? ` · ${tries}× nicht erreicht` : ""}</div>` : ""}
+    ${l.status === "nicht_erreicht" ? `<button type="button" class="sn-again" data-again="${id}" title="Noch ein Anrufversuch ohne Erfolg – zählt in der Statistik, Wiedervorlage in 2 Werktagen">☎ wieder nicht erreicht</button>` : ""}
+    ${REASON_STATUS.has(l.status) ? `<select class="sn-reason" data-reason="${id}" aria-label="Grund">
+      <option value="">Grund …</option>${Object.entries(REASONS).map(([k, v]) => `<option value="${k}" ${p.reason === k ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
+    <label class="sn-due${dueCls}" title="Wiedervorlage: an diesem Tag erscheint der Lead unter „Fällig“">⏰
+      <input type="date" data-due="${id}" value="${esc(due)}" aria-label="Wiedervorlage"></label>
+    <input class="sn-contact" data-contact="${id}" value="${esc(p.contact?.name || gf)}" placeholder="Ansprechpartner" aria-label="Ansprechpartner"
+      title="${p.contact?.name ? "Ansprechpartner (von dir eingetragen)" : gf ? "Vorschlag aus dem Impressum – ändern oder bestätigen mit Enter" : "Ansprechpartner"}">
+    <input class="sn-note" data-note="${id}" placeholder="Notiz + Enter" aria-label="Neue Notiz">
+    ${log.length ? `<div class="sn-log"><div class="sn-last"><b>${fmt(log[0].d)}</b> ${esc(log[0].t)}</div>
+      ${log.length > 1 ? `<details><summary>${log.length - 1} ältere</summary>${log.slice(1).map((e) => `<div><b>${fmt(e.d)}</b> ${esc(e.t)}</div>`).join("")}</details>` : ""}</div>` : ""}`;
+}
+
 // ---------- Pipeline-Unterreiter -------------------------------------------
 const PIPE_TABS = [
-  ["alle", "Alle aktiven"], ["interessant", "Interessant"], ["kontaktiert", "Kontaktiert"], ["termin", "Termin"],
-  ["angebot", "Angebot"], ["kunde", "Kunde"], ["kein_interesse", "Kein Interesse"], ["kollege", "Kollege dran"],
-  ["zentrale_ausserhalb", STATUS_LABELS.zentrale_ausserhalb], ["notiz", "Nur Notiz"],
+  ["faellig", "⏰ Fällig"], ["alle", "Alle aktiven"],
+  ...STATUSES.filter((s) => s !== "neu").map((s) => [s, STATUS_LABELS[s]]), ["notiz", "Nur Notiz"],
 ];
-// „Alle aktiven“ zeigt Leads mit laufender Akquise.
-const pipeTabMatches = (p, tab) => tab === "alle" ? !["kunde", "kein_interesse", "kollege", "zentrale_ausserhalb", "neu"].includes(p.status)
-  : tab === "notiz" ? p.status === "neu" : p.status === tab;
+// „Alle aktiven“ zeigt Leads mit laufender Akquise, „Fällig“ alle mit Wiedervorlage bis heute.
+const isDue = (p) => !!p.due && p.due <= todayIso();
+const pipeTabMatches = (p, tab) => tab === "alle" ? ACTIVE_STATUS.has(p.status)
+  : tab === "faellig" ? isDue(p) : tab === "notiz" ? p.status === "neu" : p.status === tab;
 const doneCount = (rows) => rows.filter((l) => l.status !== "neu").length;
 
 function renderPipeTabs() {
@@ -1059,7 +1125,8 @@ function renderPipeTabs() {
 function updatePipeBadge() {
   const b = document.querySelector('#tabs button[data-tab="pipeline"]');
   const n = Object.values(state.pipeline).filter((p) => pipeTabMatches(p, "alle")).length;
-  if (b) b.textContent = n ? `Meine Pipeline (${n})` : "Meine Pipeline";
+  const due = Object.values(state.pipeline).filter(isDue).length;
+  if (b) b.innerHTML = (n ? `Meine Pipeline (${n})` : "Meine Pipeline") + (due ? ` <span class="due-pill" title="Wiedervorlage heute oder überfällig">${due} fällig</span>` : "");
 }
 
 function save(lead, patch) {
@@ -1072,8 +1139,16 @@ function save(lead, patch) {
     window.markDeleted?.("pipeline", lead.id);
   }
   const before = entry.status;
+  // Nicht erreicht: Wiedervorlage in 2 Werktagen vorschlagen, wenn keine (künftige) gesetzt ist
+  if (patch.status === "nicht_erreicht" && (patch.again || !(entry.due && entry.due > todayIso()))) patch = { ...patch, due: workdaysAhead(2) };
+  // Verlauf für die Statistik: jede Statusänderung (und jeder weitere Anrufversuch) mit Zeitpunkt
+  if (patch.status && (patch.status !== before || patch.again)) {
+    patch = { ...patch, hist: [...(entry.hist || []), { d: new Date().toISOString(), s: patch.status }] };
+  }
+  delete patch.again;
+  if (patch.status && !REASON_STATUS.has(patch.status)) patch = { ...patch, reason: "" };
   Object.assign(entry, patch, { updated: new Date().toISOString() });
-  if (entry.status === "neu" && !entry.notes && !entry.contact) { delete state.pipeline[key]; window.markDeleted?.("pipeline", key); }
+  if (entry.status === "neu" && !entry.notes && !entry.contact?.name && !entry.log?.length && !entry.due) { delete state.pipeline[key]; window.markDeleted?.("pipeline", key); }
   else state.pipeline[key] = entry;
   store("pipeline", state.pipeline);
   updatePipeBadge();
@@ -1083,9 +1158,17 @@ function save(lead, patch) {
       message(`„${lead.gn || lead.name}“ liegt jetzt in „Meine Pipeline“ unter „${STATUS_LABELS[patch.status]}“.`, true);
     }
     render();
-  } else if (state.tab === "pipeline" || state.tab === "eigene") {
+  } else if (state.tab === "pipeline" || state.tab === "eigene" || patch.log || "due" in patch || "reason" in patch) {
     render();
   }
+}
+
+// Neue Notiz oben in den Verlauf; "notes" hält die neueste (für Pitch, CSV, ältere Geräte)
+function addNote(lead, text) {
+  const t = text.trim();
+  if (!t) return;
+  const log = [{ d: todayIso(), t }, ...(pipeEntry(lead)?.log || [])];
+  save(lead, { log, notes: t });
 }
 
 const newsBw = () => !!$("#news-bw")?.checked;
@@ -1238,7 +1321,8 @@ function exportCsv() {
     ["Score", "score"], ["Neu", "new_reason"], ["Betrieb", "name"], ["Branche", (l) => catName(l.category)],
     ["Art", "kind"], ["Adresse", "address"], ["Kreis", (l) => kreisName(l.kreis)], ["Telefon", "phone"],
     ["E-Mail", "email"], ["Website", "website"], ["Kette", (l) => (l.chain ? "ja" : "")],
-    ["Status", (l) => STATUS_LABELS[l.status]], ["Notiz", "notes"], ["Eröffnung", "start_date"],
+    ["Status", (l) => STATUS_LABELS[l.status]], ["Notiz", "notes"], ["Wiedervorlage", (l) => pipeEntry(l)?.due || ""], ["Ansprechpartner", (l) => pipeEntry(l)?.contact?.name || ""],
+    ["Grund", (l) => REASONS[pipeEntry(l)?.reason] || ""], ["Eröffnung", "start_date"],
     ["Ströer-Flächen im Umkreis", (l) => l.near?.count ?? ""],
     ["Nächste Ströer-Fläche (m)", (l) => l.near?.nearest?.dist ?? ""],
     ["Nächste Ströer-Fläche", (l) => l.near?.nearest ? `${mediaName(l.near.nearest.typ)}: ${l.near.nearest.standort} (SDAW ${l.near.nearest.id})` : ""],

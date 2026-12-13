@@ -151,7 +151,7 @@ function syncApply(result) {
         if (it && Date.parse(d[id]) >= entryTime(it)) delete result[kind].items[id];
       }
     }
-    state.pipeline = result.pipeline.items;
+    state.pipeline = migratePipeline(result.pipeline.items);
     state.eigene = result.eigene.items;
     store("pipeline", state.pipeline);
     storeEigene();
