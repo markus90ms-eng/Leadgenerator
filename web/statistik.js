@@ -1,10 +1,10 @@
 "use strict";
 
 // ---------- Statistik: Anrufe und Ergebnisse aus dem Status-Verlauf der Pipeline ----------
-// Gezählt werden Termin, Angebot, Nicht erreicht, Kunde und Kein Interesse. „Kunde“ ist nie ein Anruf (nur Ergebnis).
+// Gezählt werden Termin, Angebot, Nicht erreicht, Später anrufen, Kunde und Kein Interesse. „Kunde“ ist nie ein Anruf (nur Ergebnis).
 // Ungeeignet, Kollege dran und Zentrale entscheidet fließen nicht ein.
-const STAT_STATUS = new Set(["termin", "angebot", "nicht_erreicht", "kunde", "kein_interesse"]);
-const REACHED_FROM = new Set(["", "neu", "nicht_erreicht"]); // vorher nicht im Gespräch -> dieser Schritt war ein Anruf
+const STAT_STATUS = new Set(["termin", "angebot", "nicht_erreicht", "spaeter", "kunde", "kein_interesse"]);
+const REACHED_FROM = new Set(["", "neu", "nicht_erreicht", "spaeter"]); // vorher nicht (oder nur vertröstet) im Gespräch -> dieser Schritt war ein Anruf
 
 const dayOf = (iso) => new Date(iso).toLocaleDateString("sv-SE");
 const STATS_START = "2026-12-14"; // ab diesem Tag wird gezählt (ältere Einträge bleiben außen vor)
@@ -47,7 +47,7 @@ function statCounts(events, from) {
   const since = from > STATS_START ? from : STATS_START;
   const reached = (s) => [...keys].filter((k) => (state.pipeline[k]?.hist || []).some((h) => h.s === s && dayOf(h.d) >= since)).length;
   return { calls, notReached, talks: calls - notReached, leads: keys.size,
-    termin: count("termin"), angebot: count("angebot"), kunde: count("kunde"), kein: count("kein_interesse"),
+    spaeter: count("spaeter"), termin: count("termin"), angebot: count("angebot"), kunde: count("kunde"), kein: count("kein_interesse"),
     fTermin: reached("termin"), fAngebot: reached("angebot"), fKunde: reached("kunde"), fKein: reached("kein_interesse") };
 }
 
@@ -61,7 +61,7 @@ function renderStats() {
   $("#summary").innerHTML = `<b>Statistik</b> · aus deinem Status-Verlauf in „Meine Pipeline“ (ohne Ungeeignet, Kollege dran, Zentrale entscheidet)`;
   if (!events.length) {
     $("#results").innerHTML = `<div class="empty">Die Statistik zählt ab dem ${STATS_START.slice(8, 10)}.${STATS_START.slice(5, 7)}.${STATS_START.slice(0, 4)}. Noch keine Anrufe erfasst. Sobald du in der Firmensuche oder Pipeline einen Status setzt
-      (Termin, Angebot, Nicht erreicht, Kunde, Kein Interesse), erscheint er hier.</div>`;
+      (Termin, Angebot, Nicht erreicht, Später anrufen, Kunde, Kein Interesse), erscheint er hier.</div>`;
     return;
   }
   // Anrufe je Tag, letzte 30 Tage
@@ -102,6 +102,7 @@ function renderStats() {
         ${row("☎ Anrufe", (d) => `<b>${d.calls}</b>`, "jeder Anrufversuch")}
         ${row("Nicht erreicht", (d) => d.notReached + pct(d.notReached, d.calls))}
         ${row("Erreicht", (d) => d.talks + pct(d.talks, d.calls))}
+        ${row("🔁 Später nochmal anrufen", (d) => d.spaeter, "erreicht, Rückruf gewünscht")}
         ${row("📅 Termine vereinbart", (d) => d.termin)}
         ${row("📄 Angebote abgegeben", (d) => d.angebot)}
         ${row("✅ Aufträge (Kunde)", (d) => `<b>${d.kunde}</b>`, "", "st-win")}

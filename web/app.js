@@ -18,12 +18,12 @@ const state = {
   markers: null,
 };
 const $ = (sel) => document.querySelector(sel);
-const STATUSES = ["neu", "termin", "angebot", "nicht_erreicht", "kunde", "kein_interesse", "ungeeignet", "kollege", "zentrale_ausserhalb"];
+const STATUSES = ["neu", "termin", "angebot", "nicht_erreicht", "spaeter", "kunde", "kein_interesse", "ungeeignet", "kollege", "zentrale_ausserhalb"];
 const STATUS_LABELS = {
-  neu: "Neu", termin: "Termin", angebot: "Angebot", nicht_erreicht: "Nicht erreicht", kunde: "Kunde",
+  neu: "Neu", termin: "Termin", angebot: "Angebot", nicht_erreicht: "Nicht erreicht", spaeter: "Später anrufen", kunde: "Kunde",
   kein_interesse: "Kein Interesse", ungeeignet: "Ungeeignet", kollege: "Kollege dran", zentrale_ausserhalb: "Zentrale entscheidet",
 };
-const ACTIVE_STATUS = new Set(["termin", "angebot", "nicht_erreicht"]);
+const ACTIVE_STATUS = new Set(["termin", "angebot", "nicht_erreicht", "spaeter"]);
 const REASON_STATUS = new Set(["kein_interesse", "ungeeignet"]);
 const OLD_STATUS = { kontaktiert: "Kontaktiert", interessant: "Interessant" };
 const REASONS = { budget: "Kein Budget", zeitpunkt: "Falscher Zeitpunkt", medien: "Nutzt andere Medien",
@@ -1141,6 +1141,8 @@ function save(lead, patch) {
   const before = entry.status;
   // Nicht erreicht: Wiedervorlage in 2 Werktagen vorschlagen, wenn keine (künftige) gesetzt ist
   if (patch.status === "nicht_erreicht" && (patch.again || !(entry.due && entry.due > todayIso()))) patch = { ...patch, due: workdaysAhead(2) };
+  // Später anrufen (Gesprächspartner bittet um Rückruf): Wiedervorlage in 5 Werktagen vorschlagen – Datum frei änderbar
+  if (patch.status === "spaeter" && patch.status !== before) patch = { ...patch, due: workdaysAhead(5) };
   // Verlauf für die Statistik: jede Statusänderung (und jeder weitere Anrufversuch) mit Zeitpunkt
   if (patch.status && (patch.status !== before || patch.again)) {
     patch = { ...patch, hist: [...(entry.hist || []), { d: new Date().toISOString(), s: patch.status }] };
