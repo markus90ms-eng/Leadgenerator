@@ -469,10 +469,9 @@ function focusOnMap(l) {
 // ---------- Setup ---------------------------------------------------------
 // ---------- Auf-/zuklappbare Bereiche der Filterleiste ----------------------
 function foldActive(sec) {
-  if (sec.dataset.fold === "branchen") {  // Punkt, wenn die Auswahl von der Standard-Auswahl abweicht
+  if (sec.dataset.fold === "branchen") {  // markiert, sobald nicht alle Branchen ausgewählt sind
     if (!state.meta) return false;
-    const a = new Set(selectedCats()), d = new Set(defaultCats());
-    return a.size !== d.size || [...a].some((id) => !d.has(id));
+    return !!document.querySelector("#cats input[value]:not(:checked)");
   }
   return [...sec.querySelectorAll("input, select")].some((el) => {
     if (el.closest(".checklist") || el.id === "kreis" || el.type === "file") return false;
@@ -538,6 +537,36 @@ function resetFilters() {
 }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#reset-filters")) { e.preventDefault(); resetFilters(); }
+});
+
+// „Alles zurücksetzen“: alle Branchen, Stadtkreis Stuttgart, sonst nichts ausgewählt
+function resetAll() {
+  const keep = "#cats, #media, [data-fold=sync], [data-fold=sicherung]";
+  document.querySelectorAll("aside input, aside select").forEach((el) => {
+    if (el.id === "kreis" || el.type === "file" || el.closest(keep)) return;
+    if (el.type === "checkbox") el.checked = el.defaultChecked;
+    else if (el.type === "range") el.value = el.defaultValue;
+    else if (el.type === "search" || el.type === "text") el.value = "";
+    else if (el.tagName === "SELECT") el.selectedIndex = Math.max([...el.options].findIndex((o) => o.defaultSelected), 0);
+  });
+  $("#company-search").open = false;
+  $("#min-score-val").textContent = $("#min-score").value;
+  store("showUnsure", false); store("radius", $("#radius").value); store("newsBw", false); store("newBw", $("#new-bw").checked);
+  document.body.classList.toggle("newbw-on", $("#new-bw").checked);
+  syncMonths();
+  document.querySelectorAll("#cats input[value]").forEach((i) => (i.checked = true));
+  store("cats", selectedCats());
+  store("media", DEFAULT_MEDIA);
+  document.querySelectorAll("#media input").forEach((i) => (i.checked = DEFAULT_MEDIA.includes(i.value)));
+  Object.assign(state, { focus: null, starView: null, similar: null, nearIndex: null, limit: 200 });
+  const kreisSel = $("#kreis");
+  if (kreisSel.value !== "08111") { kreisSel.value = "08111"; store("kreis", "08111"); loadKreis(); }
+  else { renderCats(); render(); }
+  updateFoldDots();
+  message("Alle Filter zurückgesetzt: alle Branchen, Stuttgart.", true);
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#reset-all")) { e.preventDefault(); resetAll(); }
 });
 
 function updateFoldDots() {

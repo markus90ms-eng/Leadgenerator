@@ -428,10 +428,22 @@ aside, .toolbar, .table-wrap, .empty, #trends-panel, .news-item { border-color: 
 /* Aktiver Filter: ganze Kopfzeile orange markiert statt nur Punkt */
 aside section.filter-on > .fold-head,
 #company-search > summary[data-active] {
-  background: var(--orange-soft); border-left: 3px solid var(--orange);
+  background: var(--orange); border-left: 3px solid var(--orange);
   border-radius: 4px; padding-left: 8px; padding-right: 6px; margin-left: -11px; }
 aside section.filter-on > .fold-head .fold-toggle,
-aside section.filter-on > .fold-head .fold-arrow::before { color: #a8470b; }
+aside section.filter-on > .fold-head .fold-arrow::before,
+aside section.filter-on > .fold-head .links, aside section.filter-on > .fold-head .links a { color: #fff; }
+aside section.filter-on > .fold-head .fold-dot { background: #fff; }
+/* Werbeanlässe: Kachel (und „+N weitere“) orange, wenn darin etwas ausgewählt ist */
+.tr-card:has(.chip.on, .op-row.on) > summary { background: var(--orange); border-radius: 6px; margin: -6px -8px 0; padding: 6px 8px; }
+.tr-card:has(.chip.on, .op-row.on) > summary h4, .tr-card:has(.chip.on, .op-row.on) > summary::after { color: #fff; }
+.tr-card[open]:has(.chip.on, .op-row.on) > summary { margin-bottom: 8px; }
+.chips-more:not([open]):has(.chip.on) > summary { color: var(--orange); font-weight: 700; }
+#trends-panel:not([open]):has(.chip.on, .op-row.on) > summary { color: var(--orange); }
+/* Alles zurücksetzen */
+.reset-all { width: 100%; margin: 4px 0 12px; padding: 8px 10px; border: 1px solid var(--navy); border-radius: 6px;
+  background: #fff; color: var(--navy); font-weight: 600; cursor: pointer; }
+.reset-all:hover { background: var(--navy); color: #fff; }
 /* Knöpfe unverändert (bisheriges Blau) */
 .ib.p { background: #0b5cad; border-color: #0b5cad; color: #fff; }
 .ib.m { background: #e6effa; color: #0b5cad; border-color: #0b5cad; }
