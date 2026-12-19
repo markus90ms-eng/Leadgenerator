@@ -101,6 +101,18 @@ function sfsExtrasRows(a) {
   return out;
 }
 
+// Salesforce-Kontakte und Opportunities direkt in der Spalte "Kontakt" der Firmenliste
+function sfsContactBlock(l) {
+  const m = sfsMatch(l);
+  if (!m) return "";
+  const a = m.acc, k = a.kontakte_liste || [], o = a.opps_liste || [];
+  if (!k.length && !o.length) return "";
+  const kl = k.slice(0, 6).map((x) => `<div class="sfs-k">👤 ${esc(x.name)}${x.funktion ? ` <span class="sub">${esc(x.funktion)}</span>` : ""}${x.telefon ? ` <a href="tel:${esc(x.telefon.replace(/[^\d+]/g, ""))}">☎ ${esc(x.telefon)}</a>` : ""}${x.email ? ` <a href="mailto:${esc(x.email)}">✉ ${esc(x.email)}</a>` : ""}</div>`).join("");
+  const ol = o.slice(0, 6).map((x) => `<div class="sfs-k">💼 ${x.href ? `<a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)} <span class="sub">${esc(x.phase)}${x.gewonnen ? " ✓" : ""}${x.betrag ? " · " + esc(x.betrag) : ""}${x.abschluss ? " · " + esc(x.abschluss) : ""}</span></div>`).join("");
+  const more = Math.max(0, k.length - 6) + Math.max(0, o.length - 6);
+  return `<div class="sfs-block"><div class="sfs-head">Salesforce${a.gebucht ? ` <b class="sfs-good">· schon gebucht</b>` : ""}</div>${kl}${ol}${more ? `<div class="sub">+ ${more} weitere im Detail (S anklicken)</div>` : ""}</div>`;
+}
+
 function sfsDot(l) {
   const m = sfsMatch(l);
   if (!m) return "";

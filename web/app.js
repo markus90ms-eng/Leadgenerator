@@ -1065,6 +1065,7 @@ function rowHtml(l, ownIds = ownMatchIds()) {
   const people = (l.ws?.imp?.gf || []).map(([n, r]) => `<div class="person" title="${esc(n)} – ${esc(r)} laut Impressum">👤 ${esc(n)} <span class="sub">${esc(r)}</span></div>`).join("");
   const contact = [
     people,
+    sfsContactBlock(l),
     l.phone ? `<a href="tel:${esc(l.phone.replace(/[^\d+]/g, ""))}">☎ ${esc(fmtPhone(l.phone))}</a>` : "",
     l.email ? `<a href="mailto:${esc(l.email)}" data-mail="${esc(l.id)}" title="Mail mit Vorlage in Outlook verfassen">✉ ${esc(l.email)}</a>` : "",
     site ? `<a href="${esc(site)}" target="_blank" rel="noopener">🌐 ${esc(l.website.replace(/^https?:\/\/(www\.)?/, ""))}</a>` : "",
