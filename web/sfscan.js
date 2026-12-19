@@ -83,6 +83,24 @@ function sfsState(m) {
 const sfsAttr = (a) => (a.opps > 0 || a.vg > 0);
 const sfsAttrTxt = (a) => [a.opps > 0 ? a.opps + " Opportunit" + (a.opps === 1 ? "y" : "ies") : "", a.vg > 0 ? a.vg + " Vertriebsgesellschaft" + (a.vg === 1 ? "" : "en") : ""].filter(Boolean).join(", ");
 
+// Opportunities (Phase, Betrag, Abschluss, gebucht?) und Kontakte (Name, Funktion, Telefon, E-Mail) aus dem Bestandsscan
+function sfsExtrasRows(a) {
+  const o = a.opps_liste || [], k = a.kontakte_liste || [];
+  let out = "";
+  if (o.length) {
+    out += `<tr><td>Opportunities</td><td>${a.gebucht ? `<b class="sfs-good">schon gebucht</b>` : "bisher nicht gebucht (nach Phase)"}
+      <table class="sfs-sub"><tr><th>Name</th><th>Phase</th><th>Betrag</th><th>Abschluss</th></tr>${o.map((x) => `<tr><td>${x.href ? `<a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.name)}</a>` : esc(x.name)}</td><td>${esc(x.phase)}${x.gewonnen ? " ✓" : ""}</td><td>${esc(x.betrag)}</td><td>${esc(x.abschluss)}</td></tr>`).join("")}</table></td></tr>`;
+  } else if (a.opps > 0) {
+    out += `<tr><td>Opportunities</td><td>${a.opps} (Einzelheiten noch nicht gelesen)</td></tr>`;
+  }
+  if (k.length) {
+    out += `<tr><td>Kontakte</td><td><table class="sfs-sub"><tr><th>Name</th><th>Funktion</th><th>Telefon</th><th>E-Mail</th></tr>${k.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.funktion)}</td><td>${x.telefon ? `<a href="tel:${esc(x.telefon.replace(/[^\d+]/g, ""))}">${esc(x.telefon)}</a>` : ""}</td><td>${x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : ""}</td></tr>`).join("")}</table></td></tr>`;
+  } else if (a.kontakte > 0) {
+    out += `<tr><td>Kontakte</td><td>${a.kontakte} (Einzelheiten noch nicht gelesen)</td></tr>`;
+  }
+  return out;
+}
+
 function sfsDot(l) {
   const m = sfsMatch(l);
   if (!m) return "";
@@ -114,6 +132,7 @@ function sfsDetailHtml(l, colspan) {
       <tr><td>Gesperrt</td><td>${sperre}</td></tr>
       <tr><td>Frei?</td><td>${frei}</td></tr>
       ${sfsAttr(a) ? `<tr><td>Potenzial</td><td><b class="${s.c === "g" ? "sfs-good" : ""}">${s.c === "g" ? "★ besonders attraktiv: " : ""}${esc(sfsAttrTxt(a))}</b> im Account${a.kontakte ? " · " + a.kontakte + " Kontakte" : ""}</td></tr>` : ""}
+      ${sfsExtrasRows(a)}
     </table></div></td></tr>`;
 }
 
@@ -203,6 +222,7 @@ window.addEventListener("load", () => sfsLoad(true));
 // Accounts aus dem Bestandsscan, zu denen es in der Firmensuche keinen Betrieb gibt. Abgleich gegen die Kreise,
 // in denen die PLZ der Accounts liegen (Kreise werden dafür geladen, übrige Betriebe nicht behalten).
 state.sfOnly = null;
+state.openSfo = new Set();
 state.sfOnlyUi = { st: "", text: "", kreis: "", limit: 300 };
 
 async function sfsOnlyLoad(force) {
@@ -277,7 +297,8 @@ function sfsOnlyTable() {
     <td>${s.ohne ? "<b>ohne</b>" : r.letzter_kontakt ? `<b>${esc(fmtDate(r.letzter_kontakt))}</b>` : `<span class="sub">${esc(s.txt)}</span>`}${s.offen ? `<div class="sub">offene Aufgabe ${esc(r.offen.join(", "))}</div>` : ""}</td>
     <td>${sfsAttr(r) ? `<b>${esc(sfsAttrTxt(r))}</b>` : `<span class="sub">–</span>`}</td>
     <td>${esc(r.owner || "")}</td>
-    <td>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">In Salesforce öffnen ↗</a>` : ""}</td></tr>`).join("");
+    <td>${(r.opps_liste?.length || r.kontakte_liste?.length) ? `<button class="ib" data-sfo="${esc(r.id || r.url)}">${state.openSfo.has(r.id || r.url) ? "▾" : "▸"} Opp. &amp; Kontakte</button> ` : ""}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">In Salesforce öffnen ↗</a>` : ""}</td></tr>`
+    + (state.openSfo.has(r.id || r.url) ? `<tr class="near-detail"><td colspan="7"><div class="near-box"><table class="sfs-table">${sfsExtrasRows(r)}</table></div></td></tr>` : "")).join("");
   $("#sfo-table").innerHTML = list.length
     ? `<div class="table-wrap"><table><thead><tr><th>S</th><th>Firma</th><th>PLZ / Ort</th><th>Letzter Kontakt</th><th>Potenzial</th><th>Inhaber</th><th></th></tr></thead><tbody>${rows}</tbody></table>${list.length > ui.limit ? `<div class="more"><button id="sfo-more">Weitere 300 anzeigen (${list.length - ui.limit} übrig)</button></div>` : ""}</div>`
     : `<p class="small">Keine Accounts mit diesem Filter.</p>`;
@@ -318,6 +339,8 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "sfo-kreis") { state.sfOnlyUi.kreis = e.target.value; state.sfOnlyUi.limit = 300; if (state.sfOnly) sfsOnlyTable(); }
 });
 document.addEventListener("click", (e) => {
+  const sb = e.target.closest("[data-sfo]");
+  if (sb) { const id = sb.dataset.sfo; state.openSfo.has(id) ? state.openSfo.delete(id) : state.openSfo.add(id); sfsOnlyTable(); return; }
   if (e.target.closest("#sfo-more")) { state.sfOnlyUi.limit += 300; sfsOnlyTable(); }
   if (e.target.closest("#sfo-reload")) { state.sfOnly = null; sfsOnlyLoad(true); }
   if (e.target.closest("#sfo-csv")) {

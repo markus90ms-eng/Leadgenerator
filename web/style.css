@@ -596,3 +596,4 @@ body[data-tab=stats] .toolbar .actions, body[data-tab=stats] #status-msg { displ
 @media (max-width: 760px) { .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-table th[scope=row] .sub { font-weight: 400; font-size: 11.5px; color: var(--muted); }
 .st-chart .st-bar { max-width: 40px; }
+.sfs-sub { border-collapse: collapse; font-size: 12px; margin-top: 4px; } .sfs-sub th { text-align: left; color: var(--muted); font-weight: 600; padding: 1px 12px 1px 0; } .sfs-sub td { padding: 1px 12px 1px 0 !important; color: var(--text); }
