@@ -601,3 +601,4 @@ body[data-tab=stats] .toolbar .actions, body[data-tab=stats] #status-msg { displ
 .sfs-head { font-weight: 600; color: var(--accent); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
 .sfs-k { margin: 2px 0; line-height: 1.35; word-break: break-word; }
 .sfs-soon { color: #a8470b; }
+.sfs-src { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; } .sfs-src .small { flex: 1 1 100%; }

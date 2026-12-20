@@ -167,6 +167,13 @@
 
       <section class="only-search only-new only-pipeline only-eigene" data-fold="salesforce">
         <label for="sfs-filter">Salesforce</label>
+        <div class="sfs-src">
+          <div id="sfs-source" class="small">Keine Salesforce-Daten. Programm starten oder eine Datei laden.</div>
+          <button id="sfs-file" title="Die Datei salesforce_bestand.json aus dem Ordner output des Salesforce-Programms laden. Sie bleibt im Browser gespeichert und wirkt auch ohne laufendes Programm.">Salesforce-Datei laden …</button>
+          <button id="sfs-file-reload" hidden title="Die Datei neu einlesen, wenn du eine neue Version gespeichert hast">Datei neu einlesen</button>
+          <button id="sfs-file-clear" hidden title="Die im Browser gemerkte Datei löschen">Datei entfernen</button>
+          <input type="file" id="sfs-file-input" accept=".json,application/json" hidden>
+        </div>
         <select id="sfs-filter" title="Abgleich mit dem lokalen Salesforce-Scan (Adresse, dann Name)">
           <option value="">alle</option>
           <option value="nein">nicht in Salesforce</option>

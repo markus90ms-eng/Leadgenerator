@@ -46,11 +46,123 @@ function sfsApply(d) {
   sfs.loadedAt = Date.now();
 }
 
+// Quelle der Daten: "programm" (live vom lokalen Programm) oder "datei" (im Browser gemerkte Datei salesforce_bestand.json)
+sfs.source = ""; sfs.stand = ""; sfs.fileName = "";
+
+function sfsSourceUpdate() {
+  const el = document.getElementById("sfs-source");
+  if (!el) return;
+  const n = sfs.rows ? sfs.rows.length : 0;
+  const when = (iso) => { try { return new Date(iso).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }); } catch (_) { return iso; } };
+  el.textContent = !sfs.rows ? "Keine Salesforce-Daten. Programm starten oder eine Datei laden."
+    : sfs.source === "programm" ? `Quelle: Programm (live) · ${n} Accounts`
+    : `Quelle: Datei ${sfs.fileName ? "„" + sfs.fileName + "“ " : ""}vom ${when(sfs.stand)} · ${n} Accounts`;
+  const has = !!sfs.hasFile;
+  document.getElementById("sfs-file-clear")?.toggleAttribute("hidden", !has);
+  document.getElementById("sfs-file-reload")?.toggleAttribute("hidden", !(has && sfs.hasHandle));
+}
+
+// Kleiner Speicher im Browser (IndexedDB): die geladene Datei und – wo möglich – der Verweis auf die Datei
+function sfIdb() {
+  return new Promise((res, rej) => {
+    const q = indexedDB.open("leadgen-sf", 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("kv");
+    q.onsuccess = () => res(q.result);
+    q.onerror = () => rej(q.error);
+  });
+}
+async function sfIdbGet(k) { try { const db = await sfIdb(); return await new Promise((res, rej) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); } catch (_) { return undefined; } }
+async function sfIdbSet(k, v) { try { const db = await sfIdb(); await new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); return true; } catch (_) { return false; } }
+async function sfIdbDel(k) { try { const db = await sfIdb(); await new Promise((res) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").delete(k); t.oncomplete = res; t.onerror = res; }); } catch (_) {} }
+
+// Datei salesforce_bestand.json einlesen (aus output/ des Programms)
+async function sfsApplyFile(file, keep = true) {
+  const d = JSON.parse(await file.text());
+  if (!d || !Array.isArray(d.rows)) throw new Error("Das ist keine Salesforce-Bestandsdatei (salesforce_bestand.json).");
+  const stand = d.exportiert || new Date(file.lastModified).toISOString();
+  if (sfs.source !== "programm") {  // läuft das Programm, hat dessen Live-Stand Vorrang
+    sfsApply(d);
+    sfs.source = "datei"; sfs.stand = stand; sfs.fileName = file.name || "";
+    state.sfOnly = null; state.starCache = null;
+  }
+  sfs.hasFile = true;
+  if (keep) await sfIdbSet("data", { d, name: file.name || "", stand });
+  sfsSourceUpdate();
+  render();
+}
+
+async function sfsLoadStored() {
+  const st = await sfIdbGet("data");
+  if (st?.d?.rows && sfs.source !== "programm") {
+    sfsApply(st.d);
+    sfs.source = "datei"; sfs.stand = st.stand; sfs.fileName = st.name || ""; sfs.hasFile = true;
+    sfsSourceUpdate();
+    render();
+  }
+  const h = await sfIdbGet("handle");
+  sfs.hasHandle = !!h;
+  sfsSourceUpdate();
+  if (h) {  // Wurde die Datei freigegeben, wird sie bei jedem Start neu eingelesen (so ist sie immer aktuell)
+    try {
+      if ((await h.queryPermission({ mode: "read" })) === "granted") await sfsApplyFile(await h.getFile());
+    } catch (_) {}
+  }
+}
+
+async function sfsPickFile() {
+  try {
+    if (window.showOpenFilePicker) {
+      const [h] = await window.showOpenFilePicker({ types: [{ description: "Salesforce-Bestand", accept: { "application/json": [".json"] } }] });
+      await sfIdbSet("handle", h);
+      sfs.hasHandle = true;
+      await sfsApplyFile(await h.getFile());
+    } else {
+      document.getElementById("sfs-file-input").click();
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") message("Datei konnte nicht geladen werden: " + e.message);
+  }
+}
+
+async function sfsReloadFile() {
+  try {
+    const h = await sfIdbGet("handle");
+    if (!h) return sfsPickFile();
+    if ((await h.requestPermission({ mode: "read" })) !== "granted") return message("Ohne Freigabe kann die Datei nicht neu eingelesen werden.");
+    await sfsApplyFile(await h.getFile());
+    message("Salesforce-Datei neu eingelesen.");
+    setTimeout(() => message(""), 2500);
+  } catch (e) {
+    message("Datei konnte nicht gelesen werden: " + e.message);
+  }
+}
+
+async function sfsClearFile() {
+  await sfIdbDel("data"); await sfIdbDel("handle");
+  sfs.hasFile = false; sfs.hasHandle = false;
+  if (sfs.source === "datei") { sfs.rows = null; sfs.idx = {}; sfs.cache = {}; sfs.source = ""; state.sfOnly = null; state.starCache = null; }
+  sfsSourceUpdate();
+  render();
+}
+
+// Daten vom lokalen Programm holen (hat Vorrang vor der Datei); ohne Programm bleibt die Datei
+async function sfsRefresh() {
+  try {
+    sfsApply(await sfsCall("/scan"));
+    sfs.source = "programm"; sfs.stand = new Date().toISOString();
+    sfsSourceUpdate();
+  } catch (e) {
+    if (!sfs.rows) throw e;
+  }
+}
+
 function sfsLoad(force) {
   if (sfs.loading || (!force && Date.now() - sfs.loadedAt < 60000)) return;
   sfs.loading = true;
   sfsCall("/scan").then((d) => {
     sfsApply(d);
+    sfs.source = "programm"; sfs.stand = new Date().toISOString();
+    sfsSourceUpdate();
     render();
   }).catch(() => { sfs.loadedAt = Date.now(); }).finally(() => { sfs.loading = false; });
 }
@@ -189,7 +301,7 @@ async function sfsShowStars() {
   try {
     if (!sfs.rows) {
       message("Lade den Salesforce-Bestandsscan …", true);
-      sfsApply(await sfsCall("/scan"));
+      await sfsRefresh();
     }
     if (state.starCache?.scanAt === sfs.loadedAt) { state.starView = state.starCache; message(""); return; }
     const accs = sfs.rows.filter((r) => sfsStar({ acc: r }));
@@ -234,7 +346,15 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#star-exit")) { e.preventDefault(); state.starView = null; state.limit = 200; render(); }
 });
 window.addEventListener("focus", () => sfsLoad());
-window.addEventListener("load", () => sfsLoad(true));
+window.addEventListener("load", () => { sfsLoadStored().catch(() => {}); sfsLoad(true); });
+document.addEventListener("click", (e) => {
+  if (e.target.closest("#sfs-file")) { e.preventDefault(); sfsPickFile(); }
+  if (e.target.closest("#sfs-file-reload")) { e.preventDefault(); sfsReloadFile(); }
+  if (e.target.closest("#sfs-file-clear")) { e.preventDefault(); sfsClearFile(); }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "sfs-file-input" && e.target.files?.[0]) sfsApplyFile(e.target.files[0]).catch((err) => message("Datei konnte nicht geladen werden: " + err.message));
+});
 
 
 // ---------- Reiter "Nur in Salesforce" -----------------------------------
@@ -251,7 +371,7 @@ async function sfsOnlyLoad(force) {
   try {
     if (force || !sfs.rows) {
       message("Lade den Salesforce-Bestandsscan …", true);
-      sfsApply(await sfsCall("/scan"));
+      await sfsRefresh();
     }
     if (!force && state.sfOnly?.scanAt === sfs.loadedAt) { message(""); return; }
     const meta = await getSearchMeta();
