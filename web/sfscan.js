@@ -427,6 +427,8 @@ function sfsOnlyList() {
   return out;
 }
 
+const sfsOnlyDetailRow = (r) => `<tr class="near-detail sfo-detail"><td colspan="7"><div class="near-box"><table class="sfs-table">${sfsExtrasRows(r)}</table></div></td></tr>`;
+
 function sfsOnlyTable() {
   const list = sfsOnlyList(), ui = state.sfOnlyUi, so = state.sfOnly;
   state.sfOnlyVisible = list;
@@ -439,7 +441,7 @@ function sfsOnlyTable() {
     <td>${sfsAttr(r) ? `<b>${esc(sfsAttrTxt(r))}</b>` : `<span class="sub">–</span>`}</td>
     <td>${esc(r.owner || "")}</td>
     <td>${(r.opps_liste?.length || r.kontakte_liste?.length) ? `<button class="ib" data-sfo="${esc(r.id || r.url)}">${state.openSfo.has(r.id || r.url) ? "▾" : "▸"} Opp. &amp; Kontakte</button> ` : ""}${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">In Salesforce öffnen ↗</a>` : ""}</td></tr>`
-    + (state.openSfo.has(r.id || r.url) ? `<tr class="near-detail"><td colspan="7"><div class="near-box"><table class="sfs-table">${sfsExtrasRows(r)}</table></div></td></tr>` : "")).join("");
+    + (state.openSfo.has(r.id || r.url) ? sfsOnlyDetailRow(r) : "")).join("");
   $("#sfo-table").innerHTML = list.length
     ? `<div class="table-wrap"><table><thead><tr><th>S</th><th>Firma</th><th>PLZ / Ort</th><th>Letzter Kontakt</th><th>Potenzial</th><th>Inhaber</th><th></th></tr></thead><tbody>${rows}</tbody></table>${list.length > ui.limit ? `<div class="more"><button id="sfo-more">Weitere 300 anzeigen (${list.length - ui.limit} übrig)</button></div>` : ""}</div>`
     : `<p class="small">Keine Accounts mit diesem Filter.</p>`;
@@ -481,7 +483,18 @@ document.addEventListener("change", (e) => {
 });
 document.addEventListener("click", (e) => {
   const sb = e.target.closest("[data-sfo]");
-  if (sb) { const id = sb.dataset.sfo; state.openSfo.has(id) ? state.openSfo.delete(id) : state.openSfo.add(id); sfsOnlyTable(); return; }
+  if (sb) {  // Zeile direkt auf- oder zuklappen, ohne die Liste neu aufzubauen (sonst springt die Seite nach oben)
+    const id = sb.dataset.sfo, tr = sb.closest("tr"), isOpen = state.openSfo.has(id);
+    if (isOpen) {
+      state.openSfo.delete(id);
+      if (tr.nextElementSibling?.classList.contains("sfo-detail")) tr.nextElementSibling.remove();
+    } else {
+      const r = (state.sfOnlyVisible || []).map((x) => x.r).find((x) => (x.id || x.url) === id);
+      if (r) { state.openSfo.add(id); tr.insertAdjacentHTML("afterend", sfsOnlyDetailRow(r)); }
+    }
+    sb.innerHTML = `${state.openSfo.has(id) ? "▾" : "▸"} Opp. &amp; Kontakte`;
+    return;
+  }
   if (e.target.closest("#sfo-more")) { state.sfOnlyUi.limit += 300; sfsOnlyTable(); }
   if (e.target.closest("#sfo-reload")) { state.sfOnly = null; sfsOnlyLoad(true); }
   if (e.target.closest("#sfo-csv")) {
